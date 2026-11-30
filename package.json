@@ -1,0 +1,13 @@
+{
+  "name": "sentinel-wallet",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sentinel Wallet — autonomous AI agent spending authority on Cardano (Aiken Plutus V3 + TypeScript SDK + CLI)",
+  "license": "Apache-2.0",
+  "workspaces": ["packages/*"],
+  "scripts": {
+    "test": "npm run test --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present"
+  },
+  "engines": { "node": ">=20" }
+}
