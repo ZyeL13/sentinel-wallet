@@ -43,4 +43,17 @@ describe("SentinelMonitor", () => {
     expect(m.agentExpiryWarning(Date.now())).toBe(true);
     expect(m.agentExpiryWarning(Date.now(), 60_000)).toBe(false);
   });
+
+  it("counts non-spend tx lifecycle separately from spends", () => {
+    const m = new SentinelMonitor();
+    m.record({ kind: "tx_submitted", txHash: "ab".repeat(32), detail: { op: "wallet_create" } });
+    m.record({ kind: "tx_confirmed", txHash: "ab".repeat(32), detail: { op: "wallet_create" } });
+    m.record({ kind: "tx_rejected_chain", txHash: "cd".repeat(32), reasons: ["script failed"] });
+    const s = m.snapshot();
+    expect(s.txsSubmitted).toBe(1);
+    expect(s.txsConfirmed).toBe(1);
+    expect(s.txsRejectedChain).toBe(1);
+    expect(s.spendsSubmitted).toBe(0);
+    expect(s.spendsConfirmed).toBe(0);
+  });
 });

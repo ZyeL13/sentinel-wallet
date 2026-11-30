@@ -358,13 +358,21 @@ fn agent_spend_wallet(
   // the input funds minus this tx's spend. Without this, excluding the
   // agent's change from `spend` would let the agent divert wallet funds
   // to itself disguised as change.
+  // Non-ADA assets are conserved too: the change output must carry
+  // exactly the input's non-lovelace assets. Otherwise the agent could
+  // silently destroy (or strand) tokens that arrived at the wallet
+  // address, since lovelace-only conservation would still pass.
+  // (Found by adversarial review 2026-11-30: the SDK also built a
+  // lovelace-only change output, so both layers are fixed together.)
   let fund_ins = funds_inputs_full(tx, own_addr)
   expect [fund_in] = fund_ins
   let fund_outs = funds_outputs(tx, own_addr)
   expect [fund_out] = fund_outs
   let conservation_ok =
     lovelace_of(fund_out.value) == lovelace_of(fund_in.output.value) - spend
-  agent_ok && expiry_ok && state_active && nonce_ok && dest_ok && ada_only && amount_ok && mint_ok && conservation_ok
+  let assets_ok =
+    without_lovelace(fund_out.value) == without_lovelace(fund_in.output.value)
+  agent_ok && expiry_ok && state_active && nonce_ok && dest_ok && ada_only && amount_ok && mint_ok && conservation_ok && assets_ok
 }
 
 // ---------------------------------------------------------------------------
@@ -432,17 +440,21 @@ fn agent_spend_state(
   let transition_ok = !old_frozen && !new_frozen && new_owner == old_owner && new_nonce == old_nonce + 1 && new_last == lb && new_start == expected_start && new_spend == expected_spend && new_spend <= policy.max_window_spending && cooldown_ok
   // Wallet conservation (same as the wallet run) and state-UTXO value
   // conservation: the state output holds exactly the input's lovelace.
+  // Non-ADA assets on the wallet change output are conserved too
+  // (see the wallet run — same griefing vector).
   let fund_outs = funds_outputs(tx, own_addr)
   expect [fund_out] = fund_outs
   let conservation_ok =
     lovelace_of(fund_out.value) == lovelace_of(fund_in.output.value) - spend
+  let assets_ok =
+    without_lovelace(fund_out.value) == without_lovelace(fund_in.output.value)
   let state_ins = state_inputs_full(tx, own_addr)
   expect [state_in] = state_ins
   let state_outs_full = state_outputs_full(tx, own_addr)
   expect [state_out] = state_outs_full
   let state_value_ok =
     lovelace_of(state_out.value) == lovelace_of(state_in.output.value)
-  agent_ok && expiry_ok && transition_ok && conservation_ok && state_value_ok
+  agent_ok && expiry_ok && transition_ok && conservation_ok && assets_ok && state_value_ok
 }
 
 // ---------------------------------------------------------------------------
@@ -613,6 +625,20 @@ fn test_funds_in() -> Input {
   )
 }
 
+/// Wallet funds input that also carries 5 units of a non-ADA token
+/// (policy #"ee", name "TOK"). Used by the asset-conservation tests:
+/// the token must survive the spend in the wallet change output.
+fn test_funds_in_with_token() -> Input {
+  let value = from_lovelace(100_000_000)
+    |> add(#"ee", #"544f4b", 5)
+  test_input(
+    test_oref(0),
+    test_script_addr(),
+    value,
+    InlineDatum(WalletFunds { owner_pkh: test_owner }),
+  )
+}
+
 fn test_state_in(last: Int, spent: Int, nonce: Int, frozen: Bool) -> Input {
   test_input(
     test_oref(1),
@@ -669,6 +695,19 @@ fn test_wallet_change_out(amount: Int) -> Output {
   test_output(
     test_script_addr(),
     from_lovelace(amount),
+    InlineDatum(WalletFunds { owner_pkh: test_owner }),
+  )
+}
+
+/// Wallet change output that also carries `qty` units of the "TOK"
+/// token (policy #"ee"). The conservation check requires the change
+/// output to carry exactly the input's non-ADA assets.
+fn test_wallet_change_out_with_token(amount: Int, qty: Int) -> Output {
+  let value = from_lovelace(amount)
+    |> add(#"ee", #"544f4b", qty)
+  test_output(
+    test_script_addr(),
+    value,
     InlineDatum(WalletFunds { owner_pkh: test_owner }),
   )
 }
@@ -1072,6 +1111,197 @@ test agent_spend_state_output_wrong_lovelace_fails() fail {
   both_agent_runs(tx)
 }
 
+// --- Adversarial: asset conservation ---
+
+test agent_spend_wallet_tokens_dropped_fails() fail {
+  // Funds input carries 5 TOK; the change output drops them entirely.
+  // Lovelace conservation still holds (95,000,000) — the token loss
+  // must be caught by the non-ADA asset check, not the lovelace check.
+  let tx = Transaction {
+    ..test_base_tx(),
+    inputs: [test_funds_in_with_token(), test_state_in(0, 0, 5, False)],
+    outputs: [
+      test_pay_out(5_000_000, test_dest_a),
+      test_state_out(2_000_000, 5_000_000, 6, False),
+      test_change_out(),
+      test_agent_change_out(),
+    ],
+  }
+  both_agent_runs(tx)
+}
+
+test agent_spend_wallet_tokens_preserved_ok() {
+  // Same input, but the change output carries all 5 TOK: passes.
+  let tx = Transaction {
+    ..test_base_tx(),
+    inputs: [test_funds_in_with_token(), test_state_in(0, 0, 5, False)],
+    outputs: [
+      test_pay_out(5_000_000, test_dest_a),
+      test_state_out(2_000_000, 5_000_000, 6, False),
+      test_wallet_change_out_with_token(95_000_000, 5),
+      test_agent_change_out(),
+    ],
+  }
+  both_agent_runs(tx)
+}
+
+test agent_spend_wallet_tokens_partly_dropped_fails() fail {
+  // Change output carries only 4 of the 5 TOK: partial loss also fails.
+  let tx = Transaction {
+    ..test_base_tx(),
+    inputs: [test_funds_in_with_token(), test_state_in(0, 0, 5, False)],
+    outputs: [
+      test_pay_out(5_000_000, test_dest_a),
+      test_state_out(2_000_000, 5_000_000, 6, False),
+      test_wallet_change_out_with_token(95_000_000, 4),
+      test_agent_change_out(),
+    ],
+  }
+  both_agent_runs(tx)
+}
+
+// --- Adversarial: state-transition tampering + replay ---
+
+test agent_spend_new_last_wrong_fails() fail {
+  // New state's last_spend_ms must equal the validity lower bound
+  // (2,000,000); replaying an old timestamp fails.
+  let tx = Transaction {
+    ..test_base_tx(),
+    outputs: [
+      test_pay_out(5_000_000, test_dest_a),
+      test_state_out(1_000_000, 5_000_000, 6, False),
+      test_change_out(),
+      test_agent_change_out(),
+    ],
+  }
+  both_agent_runs(tx)
+}
+
+test agent_spend_window_spend_understated_fails() fail {
+  // Old window spend 46,000,000 + 5,000,000 spend must give 51,000,000;
+  // claiming 5,000,000 (a reset without rollover) fails — this is how
+  // an agent would try to dodge the window cap.
+  let tx = Transaction {
+    ..test_base_tx(),
+    inputs: [test_funds_in(), test_state_in(0, 46_000_000, 5, False)],
+    outputs: [
+      test_pay_out(5_000_000, test_dest_a),
+      test_state_out(2_000_000, 5_000_000, 6, False),
+      test_change_out(),
+      test_agent_change_out(),
+    ],
+  }
+  both_agent_runs_with_state(tx, test_state(0, 46_000_000, 5, False))
+}
+
+test agent_spend_window_start_tampered_fails() fail {
+  // No rollover (lower bound 2,000,000 < window end 433,000,000), so the
+  // window start must stay 1,000,000 — moving it fails.
+  let tx = Transaction {
+    ..test_base_tx(),
+    outputs: [
+      test_pay_out(5_000_000, test_dest_a),
+      test_state_out_full(2_000_000, 2_000_000, 5_000_000, 6, False),
+      test_change_out(),
+      test_agent_change_out(),
+    ],
+  }
+  both_agent_runs(tx)
+}
+
+test agent_spend_agent_freezes_via_spend_fails() fail {
+  // The agent cannot flip the state to frozen inside a spend (that
+  // would be a self-imposed freeze the owner could not see coming —
+  // and, symmetrically, an unfrozen spend must never leave a frozen
+  // state behind).
+  let tx = Transaction {
+    ..test_base_tx(),
+    outputs: [
+      test_pay_out(5_000_000, test_dest_a),
+      test_state_out(2_000_000, 5_000_000, 6, True),
+      test_change_out(),
+      test_agent_change_out(),
+    ],
+  }
+  both_agent_runs(tx)
+}
+
+test agent_spend_split_payments_over_cap_fails() fail {
+  // Two payments of 6,000,000 each — each under max_tx 10,000,000,
+  // but the SUM (12,000,000) exceeds it. The cap applies to the whole
+  // transaction, not per output.
+  let tx = Transaction {
+    ..test_base_tx(),
+    outputs: [
+      test_pay_out(6_000_000, test_dest_a),
+      test_pay_out(6_000_000, test_dest_b),
+      test_state_out(2_000_000, 12_000_000, 6, False),
+      test_wallet_change_out(88_000_000),
+      test_agent_change_out(),
+    ],
+  }
+  both_agent_runs(tx)
+}
+
+test agent_spend_two_state_inputs_fails() fail {
+  // The tx consumes the state UTXO twice (same input listed twice).
+  // Exactly one state input is required; the duplicate fails both runs.
+  let tx = Transaction {
+    ..test_base_tx(),
+    inputs: [
+      test_funds_in(),
+      test_state_in(0, 0, 5, False),
+      test_state_in(0, 0, 5, False),
+    ],
+  }
+  both_agent_runs(tx)
+}
+
+test agent_spend_two_funds_inputs_fails() fail {
+  // Two distinct wallet-funds inputs in one spend: conservation is
+  // defined for exactly one funds input, so this fails.
+  let funds2 = test_input(
+    test_oref(2),
+    test_script_addr(),
+    from_lovelace(50_000_000),
+    InlineDatum(WalletFunds { owner_pkh: test_owner }),
+  )
+  let tx = Transaction {
+    ..test_base_tx(),
+    inputs: [test_funds_in(), funds2, test_state_in(0, 0, 5, False)],
+  }
+  both_agent_runs(tx)
+}
+
+test agent_spend_state_owner_changed_fails() fail {
+  // The output state's owner_pkh differs from the input's: the agent
+  // cannot hand the wallet's state (and future freeze authority) to
+  // another key.
+  let tx = Transaction {
+    ..test_base_tx(),
+    outputs: [
+      test_pay_out(5_000_000, test_dest_a),
+      test_output(
+        test_script_addr(),
+        from_lovelace(2_000_000),
+        InlineDatum(
+          SpendState {
+            owner_pkh: test_stranger,
+            last_spend_ms: 2_000_000,
+            window_start_ms: 1_000_000,
+            window_spend: 5_000_000,
+            nonce: 6,
+            frozen: False,
+          },
+        ),
+      ),
+      test_change_out(),
+      test_agent_change_out(),
+    ],
+  }
+  both_agent_runs(tx)
+}
+
 // --- OwnerFreeze / OwnerUnfreeze ---
 
 fn test_freeze_tx(
@@ -1164,6 +1394,61 @@ test owner_freeze_stale_nonce() fail {
   )
 }
 
+test owner_freeze_tampers_window_spend_fails() fail {
+  // A freeze must preserve the spending counters exactly; rewriting
+  // window_spend (e.g. resetting it to 0) is rejected.
+  let tx = Transaction {
+    ..placeholder,
+    inputs: [test_state_in(0, 46_000_000, 5, False)],
+    outputs: [
+      test_output(
+        test_script_addr(),
+        from_lovelace(2_000_000),
+        InlineDatum(test_state(0, 0, 6, True)),
+      ),
+    ],
+    validity_range: between(2_000_000, 3_000_000),
+    extra_signatories: [test_owner],
+  }
+  sentinel.spend(
+    test_nft_policy,
+    test_nft_name,
+    Some(test_state(0, 46_000_000, 5, False)),
+    OwnerFreeze,
+    test_oref(1),
+    tx,
+  )
+}
+
+test owner_unfreeze_by_agent_fails() fail {
+  // The agent cannot unfreeze the wallet itself.
+  let tx = test_freeze_tx(True, False, test_agent, 6)
+  sentinel.spend(
+    test_nft_policy,
+    test_nft_name,
+    Some(test_state(0, 0, 5, True)),
+    OwnerUnfreeze,
+    test_oref(1),
+    tx,
+  )
+}
+
+test owner_freeze_mint_fails() fail {
+  // A freeze that also mints is rejected (mint must be empty).
+  let tx = Transaction {
+    ..test_freeze_tx(False, True, test_owner, 6),
+    mint: from_asset(#"ee", #"544f4b", 1),
+  }
+  sentinel.spend(
+    test_nft_policy,
+    test_nft_name,
+    Some(test_state(0, 0, 5, False)),
+    OwnerFreeze,
+    test_oref(1),
+    tx,
+  )
+}
+
 // --- OwnerRecover ---
 
 fn test_recover_tx(
@@ -1207,6 +1492,22 @@ test owner_recovery_to_non_owner() fail {
 
 test owner_recovery_by_agent() fail {
   let tx = test_recover_tx(test_owner, test_agent)
+  sentinel.spend(
+    test_nft_policy,
+    test_nft_name,
+    Some(WalletFunds { owner_pkh: test_owner }),
+    OwnerRecover,
+    test_oref(0),
+    tx,
+  )
+}
+
+test owner_recovery_mint_fails() fail {
+  // Recovery that also mints is rejected (mint must be empty).
+  let tx = Transaction {
+    ..test_recover_tx(test_owner, test_owner),
+    mint: from_asset(#"ee", #"544f4b", 1),
+  }
   sentinel.spend(
     test_nft_policy,
     test_nft_name,

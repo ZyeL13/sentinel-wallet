@@ -45,6 +45,8 @@ import {
   buildSetupTx,
   encodeSentinelDatum,
   loadBlueprint,
+  retryingFetcher,
+  submitTxWithRetry,
 } from "@sentinel-wallet/sdk";
 import { findPolicyUtxo, findSentinelUtxos, lovelaceOf, pickUtxo } from "./demo-lib.mjs";
 
@@ -95,7 +97,9 @@ async function loadWallet(envVar, provider) {
 
 async function submit(provider, wallet, txHex, label) {
   const signed = await wallet.signTx(txHex, true);
-  const txHash = await provider.submitTx(signed);
+  // Retry while the chain tip is still behind the tx's invalidBefore slot
+  // (submitter tip lag — see packages/sdk/src/submit.ts).
+  const txHash = await submitTxWithRetry(provider, signed);
   record(label, "SUBMITTED", `https://preprod.cardanoscan.io/transaction/${txHash}`);
   await awaitTransactionConfirmation(provider, txHash, { timeoutMs: 180_000 });
   record(label, "CONFIRMED", txHash);
@@ -198,7 +202,7 @@ async function dryRun() {
 // ---------------------------------------------------------------- live
 async function live() {
   console.log("Sentinel demo — LIVE on Cardano Preprod\n");
-  const provider = new KoiosProvider("preprod");
+  const provider = retryingFetcher(new KoiosProvider("preprod"));
   const tip = await provider.fetchTip?.() ?? null;
   if (tip) record("Koios Preprod tip", "OK", `slot ${tip.abs_slot ?? tip.slot}, block ${tip.block_no ?? tip.block_height}`);
   const owner = await loadWallet("SENTINEL_OWNER_MNEMONIC", provider);

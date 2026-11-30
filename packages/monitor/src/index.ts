@@ -19,6 +19,9 @@ export type SentinelEventKind =
   | "spend_confirmed" // tx confirmed on-chain (observed via provider)
   | "spend_rejected_sdk" // SDK inspection refused the proposal
   | "spend_rejected_chain" // submitted tx failed on-chain evaluation/submission
+  | "tx_submitted" // a non-spend tx hash returned by the submitter
+  | "tx_confirmed" // a non-spend tx confirmed on-chain
+  | "tx_rejected_chain" // a non-spend tx failed on-chain evaluation/submission
   | "policy_updated"
   | "agent_registered"
   | "agent_rotated"
@@ -49,6 +52,10 @@ export interface MonitorSnapshot {
   spendsConfirmed: number;
   spendsRejectedSdk: number;
   spendsRejectedChain: number;
+  /** Non-spend tx lifecycle (wallet create, policy update, freeze, recover). */
+  txsSubmitted: number;
+  txsConfirmed: number;
+  txsRejectedChain: number;
   /** Lovelace confirmed spent in the current window (per reported events). */
   confirmedWindowSpendLovelace: string;
   lastSpendAt: string | null;
@@ -130,6 +137,9 @@ export class SentinelMonitor {
       spendsConfirmed: count("spend_confirmed"),
       spendsRejectedSdk: count("spend_rejected_sdk"),
       spendsRejectedChain: count("spend_rejected_chain"),
+      txsSubmitted: count("tx_submitted"),
+      txsConfirmed: count("tx_confirmed"),
+      txsRejectedChain: count("tx_rejected_chain"),
       confirmedWindowSpendLovelace: this.confirmedSpends
         .reduce((acc, s) => acc + s.lovelace, 0n)
         .toString(),

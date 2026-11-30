@@ -12,6 +12,7 @@
  * The CLI never prints mnemonics or private keys. Mnemonics come from the
  * environment (SENTINEL_OWNER_MNEMONIC / SENTINEL_AGENT_MNEMONIC).
  */
+import { pathToFileURL } from "node:url";
 import { MeshTxBuilder, resolvePaymentKeyHash } from "@meshsdk/core";
 import { SentinelMonitor } from "@sentinel-wallet/monitor";
 import {
@@ -20,6 +21,7 @@ import {
   buildRecoverTx,
   buildSetupTx,
   encodePolicyDatum,
+  encodeSentinelDatum,
   loadBlueprint,
   validatePolicyDatum,
 } from "@sentinel-wallet/sdk";
@@ -28,9 +30,11 @@ import { readFileSync } from "node:fs";
 import { defaultMonitorLogPath, loadConfig, saveConfig, type CliConfig } from "./config.js";
 import { formatStatus, makeProvider, readWalletStatus } from "./status.js";
 import {
+  appendEvent,
   fetchUtxos,
   findPolicyUtxo,
   findSentinelUtxos,
+  largestWalletUtxo,
   loadSigner,
   lovelaceOf,
   pickUtxo,
@@ -47,6 +51,7 @@ Read-only:
 
 Transactions (dry-run preview by default; add --yes to sign + submit):
   sentinel wallet create --agent-pkh <hex> --max-tx <lovelace> --max-window <lovelace> --destinations <hex,hex> --expiry-ms <ms> [--cooldown-ms <ms>] [--window-ms <ms>] [--blueprint <path>]
+  sentinel wallet fund --amount <lovelace>
   sentinel agent spend --to <bech32> --amount <lovelace> [--blueprint <path>]
   sentinel policy update [--agent-pkh <hex>] [--max-tx <lovelace>] [--max-window <lovelace>] [--destinations <hex,hex>] [--expiry-ms <ms>] [--cooldown-ms <ms>] [--window-ms <ms>] [--revoke]
   sentinel freeze
@@ -60,6 +65,31 @@ Keys come from the environment at signing time (SENTINEL_OWNER_MNEMONIC, SENTINE
 function fail(message: string): never {
   console.error(`error: ${message}`);
   process.exit(1);
+}
+
+/**
+ * Split argv into a command key ("freeze", "wallet status", …) and the
+ * remaining flags. The second token is a subcommand only when it is not
+ * a flag — `freeze --yes` is command "freeze" with rest ["--yes"], not
+ * the unknown command "freeze --yes". (Live-test bug, 2026-11-30: the
+ * old parse treated `--yes` as the subcommand and killed step 8.)
+ */
+export function parseCommand(argv: string[]): { command: string; rest: string[] } {
+  const [cmd, ...rest0] = argv;
+  const sub = rest0[0] !== undefined && !rest0[0].startsWith("-") ? rest0[0] : undefined;
+  const rest = sub === undefined ? rest0 : rest0.slice(1);
+  return { command: `${cmd ?? ""} ${sub ?? ""}`.trim(), rest };
+}
+
+/** Render any thrown value (Error, string, or foreign object) readably. */
+function errorText(e: unknown): string {
+  if (typeof e === "string") return e.slice(0, 500);
+  if (e instanceof Error) return e.message || String(e).slice(0, 500);
+  try {
+    return JSON.stringify(e)?.slice(0, 500) ?? String(e).slice(0, 500);
+  } catch {
+    return String(e).slice(0, 500);
+  }
 }
 
 function flag(args: string[], name: string): string | undefined {
@@ -176,6 +206,7 @@ function cmdHistory(): void {
   console.log(`events: ${s.eventsSeen}`);
   console.log(`spends: accepted-sdk=${s.spendsAcceptedSdk} submitted=${s.spendsSubmitted} confirmed=${s.spendsConfirmed}`);
   console.log(`rejected: sdk=${s.spendsRejectedSdk} chain=${s.spendsRejectedChain}`);
+  console.log(`other txs: submitted=${s.txsSubmitted} confirmed=${s.txsConfirmed} rejected-chain=${s.txsRejectedChain}`);
   console.log(`confirmed window spend: ${s.confirmedWindowSpendLovelace} lovelace`);
   console.log(`last spend: ${s.lastSpendAt ?? "never"}`);
   console.log(`frozen: ${s.frozen ?? "unknown"}  policy_version: ${s.policyVersion ?? "unknown"}`);
@@ -261,6 +292,13 @@ async function cmdWalletCreate(args: string[]): Promise<void> {
       `expiry ${new Date(expiryMs).toISOString()}`,
     ],
     hasFlag(args, "--yes"),
+    {
+      logPath: defaultMonitorLogPath(),
+      submittedKind: "tx_submitted",
+      confirmedKind: "tx_confirmed",
+      rejectedChainKind: "tx_rejected_chain",
+      detail: { op: "wallet_create" },
+    },
   );
   if (submitted) {
     const saved: CliConfig = {
@@ -275,7 +313,58 @@ async function cmdWalletCreate(args: string[]): Promise<void> {
     console.log("wallet created and config saved.");
     console.log(`sentinel address: ${sentinelAddress}`);
     console.log(`policy NFT policy id: ${policyId}`);
+    if (submitted.confirmed) {
+      appendEvent(saved.monitorLogPath, {
+        kind: "agent_registered",
+        txHash: submitted.txHash,
+        detail: { agentPkh, policyVersion: 1 },
+      });
+      appendEvent(saved.monitorLogPath, {
+        kind: "state_changed",
+        txHash: submitted.txHash,
+        detail: { nonce: 0, frozen: false },
+      });
+    }
   }
+}
+
+async function cmdWalletFund(args: string[]): Promise<void> {
+  const config = requireConfig();
+  const amount = parseBigintArg(flag(args, "--amount"), "--amount");
+  if (!amount || amount <= 0n) fail("wallet fund needs --amount <lovelace> (> 0)");
+  const provider = makeProvider(config);
+  const owner = await loadSigner("SENTINEL_OWNER_MNEMONIC", provider);
+  const ownerUtxos = await fetchUtxos(provider, owner.address);
+  // The funding output MUST carry the WalletFunds inline datum. A plain
+  // transfer to the script address strands the funds permanently: the
+  // validator fails on a datum-less (None) input, so no spend or recovery
+  // can ever consume it. (Learned the hard way, Preprod 2026-11-30:
+  // 25 tADA stranded in wallet #5 by a datum-less funding tx.)
+  const walletDatum = encodeSentinelDatum({ kind: "WalletFunds", ownerPkh: owner.pkh });
+  const builder = new MeshTxBuilder({ fetcher: provider, network: "preprod", verbose: false });
+  builder
+    .txOut(config.sentinelAddress, [{ unit: "lovelace", quantity: amount.toString() }])
+    .txOutInlineDatumValue(walletDatum, "Mesh")
+    .selectUtxosFrom(ownerUtxos)
+    .changeAddress(owner.address);
+  const txHex = await builder.complete();
+  await previewAndSubmit(
+    owner,
+    provider,
+    txHex,
+    [
+      `fund wallet with ${amount} lovelace`,
+      `WalletFunds datum attached (owner ${owner.pkh}) — required; a plain transfer would strand the funds`,
+    ],
+    hasFlag(args, "--yes"),
+    {
+      logPath: config.monitorLogPath,
+      submittedKind: "tx_submitted",
+      confirmedKind: "tx_confirmed",
+      rejectedChainKind: "tx_rejected_chain",
+      detail: { op: "wallet_fund" },
+    },
+  );
 }
 
 async function cmdAgentSpend(args: string[]): Promise<void> {
@@ -288,6 +377,11 @@ async function cmdAgentSpend(args: string[]): Promise<void> {
   const { utxo: policyUtxo, policy } = await findPolicyUtxo(provider, config);
   const { walletUtxos, stateUtxo, state } = await findSentinelUtxos(provider, config);
   if (walletUtxos.length === 0) fail("no wallet-funds UTXO at the sentinel address");
+  // Spend from the LARGEST funds UTXO: the validator consumes exactly one
+  // per spend, and provider list order is oldest-first, so [0] is the
+  // smallest — it failed a 31 tADA spend with a 100 tADA UTXO present.
+  const walletUtxo = largestWalletUtxo(walletUtxos);
+  if (!walletUtxo) fail("no wallet-funds UTXO at the sentinel address");
   if (agent.pkh !== policy.agentPkh) {
     fail("the agent key in SENTINEL_AGENT_MNEMONIC does not match the policy agent_pkh");
   }
@@ -296,26 +390,44 @@ async function cmdAgentSpend(args: string[]): Promise<void> {
   const nowMs = Date.now();
   const recipientPkh = resolvePaymentKeyHash(to);
   const blueprint = loadBlueprint(blueprintPath(args));
-  const { txHex, nextState, totalSpend } = await buildAgentSpendTx(
-    {
-      config,
-      blueprint,
-      policy,
-      state,
-      refs: {
-        walletUtxo: walletUtxos[0],
-        stateUtxo,
-        policyUtxo,
-        collateralUtxo,
-        payerUtxos: agentUtxos,
+  let built;
+  try {
+    built = await buildAgentSpendTx(
+      {
+        config,
+        blueprint,
+        policy,
+        state,
+        refs: {
+          walletUtxo,
+          stateUtxo,
+          policyUtxo,
+          collateralUtxo,
+          payerUtxos: agentUtxos,
+        },
+        payments: [{ address: to, recipientPkh, lovelace: amount }],
+        agentAddress: agent.address,
+        validityLowerMs: nowMs,
+        validityUpperMs: nowMs + 600_000,
       },
-      payments: [{ address: to, recipientPkh, lovelace: amount }],
-      agentAddress: agent.address,
-      validityLowerMs: nowMs,
-      validityUpperMs: nowMs + 600_000,
-    },
-    { fetcher: provider },
-  );
+      { fetcher: provider },
+    );
+  } catch (e) {
+    // SDK inspection refused the proposal: record it, then fail loudly.
+    // A rejection is an observed event, not a silent non-event.
+    appendEvent(config.monitorLogPath, {
+      kind: "spend_rejected_sdk",
+      reasons: [(e as Error).message],
+      detail: { to, amount: amount.toString() },
+    });
+    throw e;
+  }
+  const { txHex, nextState, totalSpend } = built;
+  appendEvent(config.monitorLogPath, {
+    kind: "spend_accepted_sdk",
+    lovelace: totalSpend.toString(),
+    detail: { to, nextNonce: nextState.nonce, windowSpend: nextState.windowSpend.toString() },
+  });
   await previewAndSubmit(
     agent,
     provider,
@@ -327,6 +439,14 @@ async function cmdAgentSpend(args: string[]): Promise<void> {
       `validity ${new Date(nowMs).toISOString()} .. +10m`,
     ],
     hasFlag(args, "--yes"),
+    {
+      logPath: config.monitorLogPath,
+      submittedKind: "spend_submitted",
+      confirmedKind: "spend_confirmed",
+      rejectedChainKind: "spend_rejected_chain",
+      lovelace: totalSpend.toString(),
+      detail: { to },
+    },
   );
 }
 
@@ -371,7 +491,7 @@ async function cmdPolicyUpdate(args: string[]): Promise<void> {
     .selectUtxosFrom(ownerUtxos)
     .changeAddress(owner.address);
   const txHex = await builder.complete();
-  await previewAndSubmit(
+  const submitted = await previewAndSubmit(
     owner,
     provider,
     txHex,
@@ -384,7 +504,34 @@ async function cmdPolicyUpdate(args: string[]): Promise<void> {
       `destinations: ${next.allowedDestinations.length}`,
     ],
     hasFlag(args, "--yes"),
+    {
+      logPath: config.monitorLogPath,
+      submittedKind: "tx_submitted",
+      confirmedKind: "tx_confirmed",
+      rejectedChainKind: "tx_rejected_chain",
+      detail: { op: revoke ? "policy_revoke" : "policy_update" },
+    },
   );
+  if (submitted?.confirmed) {
+    appendEvent(config.monitorLogPath, {
+      kind: "policy_updated",
+      txHash: submitted.txHash,
+      detail: { policyVersion: 1, agentExpiryMs: next.agentExpiryMs },
+    });
+    if (revoke) {
+      appendEvent(config.monitorLogPath, {
+        kind: "agent_revoked",
+        txHash: submitted.txHash,
+        detail: { agentPkh: current.agentPkh },
+      });
+    } else if (next.agentPkh !== current.agentPkh) {
+      appendEvent(config.monitorLogPath, {
+        kind: "agent_rotated",
+        txHash: submitted.txHash,
+        detail: { agentPkh: next.agentPkh },
+      });
+    }
+  }
 }
 
 async function cmdFreeze(args: string[], kind: "freeze" | "unfreeze"): Promise<void> {
@@ -413,13 +560,32 @@ async function cmdFreeze(args: string[], kind: "freeze" | "unfreeze"): Promise<v
     kind,
     { fetcher: provider },
   );
-  await previewAndSubmit(
+  const submitted = await previewAndSubmit(
     owner,
     provider,
     txHex,
     [`${kind} wallet`, `next state: frozen=${nextState.frozen}, nonce=${nextState.nonce}`],
     hasFlag(args, "--yes"),
+    {
+      logPath: config.monitorLogPath,
+      submittedKind: "tx_submitted",
+      confirmedKind: "tx_confirmed",
+      rejectedChainKind: "tx_rejected_chain",
+      detail: { op: kind },
+    },
   );
+  if (submitted?.confirmed) {
+    appendEvent(config.monitorLogPath, {
+      kind: kind === "freeze" ? "wallet_frozen" : "wallet_unfrozen",
+      txHash: submitted.txHash,
+      detail: { nonce: nextState.nonce },
+    });
+    appendEvent(config.monitorLogPath, {
+      kind: "state_changed",
+      txHash: submitted.txHash,
+      detail: { nonce: nextState.nonce, frozen: nextState.frozen },
+    });
+  }
 }
 
 async function cmdRecover(args: string[]): Promise<void> {
@@ -447,22 +613,39 @@ async function cmdRecover(args: string[]): Promise<void> {
     },
     { fetcher: provider },
   );
-  await previewAndSubmit(
+  const submitted = await previewAndSubmit(
     owner,
     provider,
     txHex,
     [`recover ${recoveredLovelace} lovelace across ${walletUtxos.length} UTXO(s) to owner ${owner.address}`],
     hasFlag(args, "--yes"),
+    {
+      logPath: config.monitorLogPath,
+      submittedKind: "tx_submitted",
+      confirmedKind: "tx_confirmed",
+      rejectedChainKind: "tx_rejected_chain",
+      detail: { op: "recover" },
+    },
   );
+  if (submitted?.confirmed) {
+    appendEvent(config.monitorLogPath, {
+      kind: "wallet_recovered",
+      txHash: submitted.txHash,
+      lovelace: recoveredLovelace.toString(),
+      detail: { utxos: walletUtxos.length },
+    });
+  }
 }
 
 async function main(): Promise<void> {
-  const [cmd, sub, ...rest] = process.argv.slice(2);
+  const argv = process.argv.slice(2);
+  const { command, rest } = parseCommand(argv);
+  const cmd = argv[0];
   if (!cmd || cmd === "--help" || cmd === "-h") {
     console.log(HELP);
     return;
   }
-  switch (`${cmd} ${sub ?? ""}`.trim()) {
+  switch (command) {
     case "init":
       await cmdInit(rest);
       return;
@@ -471,6 +654,9 @@ async function main(): Promise<void> {
       return;
     case "wallet create":
       await cmdWalletCreate(rest);
+      return;
+    case "wallet fund":
+      await cmdWalletFund(rest);
       return;
     case "agent spend":
       await cmdAgentSpend(rest);
@@ -495,8 +681,12 @@ async function main(): Promise<void> {
       return;
     default:
       console.error(HELP);
-      fail(`unknown command: ${[cmd, sub].filter(Boolean).join(" ")}`);
+      fail(`unknown command: ${argv.join(" ")}`);
   }
 }
 
-main().catch((e: Error) => fail(e.message));
+// Only run as a CLI when executed directly; importing the module (e.g. in
+// tests of parseCommand) must not run main().
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((e: unknown) => fail(errorText(e)));
+}

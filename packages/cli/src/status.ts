@@ -7,7 +7,7 @@
  */
 import { BlockfrostProvider, KoiosProvider } from "@meshsdk/core";
 import type { IFetcher, ISubmitter } from "@meshsdk/core";
-import { decodePolicyDatum, decodeSentinelDatum } from "@sentinel-wallet/sdk";
+import { decodePolicyDatum, decodeSentinelDatum, retryingFetcher } from "@sentinel-wallet/sdk";
 import type { PolicyDatum, SpendState } from "@sentinel-wallet/sdk";
 import type { CliConfig } from "./config.js";
 import { resolveBlockfrostKey } from "./config.js";
@@ -20,9 +20,11 @@ export function makeProvider(config: CliConfig): IFetcher & ISubmitter {
         "Blockfrost provider selected but no key found: set BLOCKFROST_PREPROD_KEY or provider=koios",
       );
     }
-    return new BlockfrostProvider(key);
+    // Reads are wrapped: the provider intermittently returns empty UTXO
+    // sets / throws for a few minutes (observed live 2026-11-30).
+    return retryingFetcher(new BlockfrostProvider(key));
   }
-  return new KoiosProvider("preprod");
+  return retryingFetcher(new KoiosProvider("preprod"));
 }
 
 export interface WalletStatus {

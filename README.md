@@ -15,13 +15,22 @@ mainnet only after a third-party audit.
 
 | Piece | State |
 |---|---|
-| Aiken validators (`contracts/`) | Done — `aiken check` **42 checks, 0 errors, 0 warnings**; `aiken build` clean; spend hash `ece174b5…` |
-| TS SDK core + tx builder (`packages/sdk`) | Done, `tsc` clean, **44 vitest tests green** (incl. slot-start regression test) |
-| Monitor (`packages/monitor`) | Done, 4 tests green |
+| Aiken validators (`contracts/`) | Done — `aiken check` **57 checks, 0 errors, 0 warnings**; `aiken build` clean; spend hash `a501cc8e…` (v3, token-conservation fix) |
+| TS SDK core + tx builder (`packages/sdk`) | Done, `tsc` clean, **56 vitest tests green** (incl. slot-start + token-carry-through regression tests; `retryingFetcher` + `submitTxWithRetry` provider hardening) |
+| Monitor (`packages/monitor`) | Done, 5 tests green — live-verified against real txs incl. SDK vs chain rejections |
 | Agent adapter interface (`packages/adapters`) | Done, 2 tests green (reference adapter: accept/reject contract) |
-| CLI (`packages/cli`) | Done, 3 tests green — read-only + tx commands (`wallet create`, `agent spend`, `policy update`, `freeze`, `unfreeze`, `recover`); dry-run preview by default, `--yes` to submit |
+| LangChain integration (`packages/agent-langchain`) | Done, 4 tests green — real `gpt-6-luna` agent spent 1 tADA on-chain `64d5a910…`, over-limit 6 tADA refused pre-build |
+| CLI (`packages/cli`) | Done, 8 tests green — read-only + tx commands (`wallet create`, `wallet fund`, `agent spend`, `policy update`, `freeze`, `unfreeze`, `recover`); dry-run preview by default, `--yes` to submit; **live-exercised 15/15 steps on Preprod** |
 | Preprod end-to-end (real txs) | **Done 2026-11-30 ~13:33 WIB** — full demo green on Preprod: setup `03bfe686…`, funding `6862db3e…`, authorised 1 tADA spend `76351c88…`, over-limit + frozen spends rejected pre-build, freeze `febdcc8c…`, unfreeze `2daa8dc3…`, recovery of 19 tADA `13b1da86…`. State after demo read back from chain: nonce 3, windowSpend 1,000,000, frozen false. See `docs/ENGINEERING_REPORT.md`. |
+| Pre-submission verification (afternoon) | **Done 2026-11-30 ~15:39 WIB** — CLI live test 15/15 (wallet #5), monitor verified on real txs, LangChain agent live, adversarial freeze-race / replay / double-build all failed on-chain, full LangChain demo green with transcript (`examples/full-demo/transcript-2026-11-30.md`). 75 vitest tests green. |
 | Demo (`examples/autonomous-agent`) | Done — `node demo.mjs --dry-run` (offline) and `--live` (Preprod) |
+| Live-test runners (`examples/cli-live-test`, `examples/adversarial-live`, `examples/full-demo`) | Done — reproducible Preprod runs with step-by-step assertions; see `docs/ENGINEERING_REPORT.md` for tx hashes |
+
+Known limits (honest, not hidden): 85 tADA of valueless faucet money
+stranded across test wallets (60 under the old script hash, 25 by a
+datum-less funding tx); one funds UTXO per spend (spend ≤ largest
+single UTXO); recovery leaves the 2 tADA state UTXO behind per retired
+wallet. Details in `docs/ENGINEERING_REPORT.md`.
 
 Nothing here is marked complete until its tests pass and the run is recorded.
 See `docs/` for architecture, threat model, security notes and protocol spec.
@@ -54,7 +63,11 @@ packages/sdk          TypeScript SDK (MeshJS 1.9.2): datum codecs, inspection, t
 packages/cli          Owner admin CLI
 packages/monitor      Structured event log (SDK vs chain rejections kept apart)
 packages/adapters     Framework-agnostic agent adapter interface
+packages/agent-langchain   LangChain integration (sentinel_spend tool + adapter)
 examples/autonomous-agent   End-to-end demo agent
+examples/cli-live-test      15-step CLI live test (Preprod)
+examples/adversarial-live   Freeze-race / replay / double-build live tests
+examples/full-demo          LangChain agent story demo + transcript
 tests/                Integration + adversarial test scenarios
 docs/                 ARCHITECTURE.md, THREAT_MODEL.md, SECURITY.md, PROTOCOL.md
 research/             Verified research notes (Aiken API, off-chain stack, frozen design)

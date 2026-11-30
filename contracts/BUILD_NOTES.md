@@ -34,15 +34,31 @@ aiken fmt     # format (run after edits; re-run check afterwards)
 ## Exact `aiken check` result (final run, after `aiken fmt`)
 
 ```
-Summary 37 checks, 0 errors, 0 warnings
+Summary 57 checks, 0 errors, 0 warnings
 ```
 
-37 tests, 37 pass, 0 fail. Breakdown:
+57 tests, 57 pass, 0 fail. Breakdown:
 
 - `policy_mint.ak` (6): `mint_happy_path`, `mint_without_seed_spent`
   (`fail`), `mint_quantity_two` (`fail`), `mint_wrong_name` (`fail`),
   `mint_extra_asset` (`fail`), `mint_net_zero` (`fail`).
-- `sentinel.ak` (31): `agent_spend_valid`,
+- `sentinel.ak` (51): the 31 v2 tests listed below, plus 15 v3
+  adversarial tests (see "Live Preprod findings — validator v3"):
+  `agent_spend_wallet_tokens_dropped_fails` (`fail`),
+  `agent_spend_wallet_tokens_preserved_ok`,
+  `agent_spend_wallet_tokens_partly_dropped_fails` (`fail`),
+  `agent_spend_new_last_wrong_fails` (`fail`),
+  `agent_spend_window_spend_understated_fails` (`fail`),
+  `agent_spend_window_start_tampered_fails` (`fail`),
+  `agent_spend_agent_freezes_via_spend_fails` (`fail`),
+  `agent_spend_split_payments_over_cap_fails` (`fail`),
+  `agent_spend_two_state_inputs_fails` (`fail`),
+  `agent_spend_two_funds_inputs_fails` (`fail`),
+  `agent_spend_state_owner_changed_fails` (`fail`),
+  `owner_freeze_tampers_window_spend_fails` (`fail`),
+  `owner_unfreeze_by_agent_fails` (`fail`),
+  `owner_freeze_mint_fails` (`fail`), `owner_recovery_mint_fails`
+  (`fail`).
   `agent_spend_invalid_agent_sig` (`fail`), `agent_spend_missing_policy_ref`
   (`fail`), `agent_spend_duplicated_policy_ref` (`fail`),
   `agent_spend_fake_policy_nft_wrong_policy` (`fail`),
@@ -194,9 +210,31 @@ git before putting funds in a script address.
    WalletFunds-datum wallet change (95,000,000) and an agent change
    output, matching what the SDK builder really emits.
 
+## Live Preprod findings (2026-11-30) — validator v3
+
+Adversarial review found a real griefing hole in v2: both AgentSpend
+runs checked conservation on **lovelace only**. A token sitting in the
+wallet UTXO could be silently dropped/destroyed by the agent (theft
+was impossible — external outputs are ADA-only, mint forbidden — but
+destruction was not), and the SDK itself built a lovelace-only change
+output. Fix in both layers: the validator now also requires
+`without_lovelace(fund_out.value) ==
+without_lovelace(fund_in.output.value)` in both AgentSpend runs, and
+the SDK carries the funds UTXO's non-ADA assets through the spend
+change output and the recovery output. `aiken check` is now **57
+checks, 0 errors, 0 warnings** (15 new adversarial tests, listed in
+the breakdown above). The spend validator hash changed
+(`ece174b5…` → `a501cc8e…`, code len 4066); wallets created under v2
+(wallet #4) still work under their own hash — v3 only affects wallets
+created after the change (wallet #5 onward). The hole was also
+verified live in the negative direction: the adversarial live run
+(`examples/adversarial-live/run.mjs`) confirmed freeze-race, replay
+and double-build attacks all fail on-chain; the token-conservation
+tests run in `aiken check` (no live token was put at risk on Preprod).
+
 ## UNVERIFIED / not covered by these tests
 
-- **No real-network execution.** All 37 tests are mock-transaction
+- **No real-network execution.** All 57 tests are mock-transaction
   handler calls via `aiken check`. They prove validator logic only —
   not the off-chain tx builder, not ledger submission, not Preprod
   behaviour. No tx hash, balance, or confirmation is claimed here.
@@ -210,9 +248,11 @@ git before putting funds in a script address.
 - **Min-ADA / fee sizing** of the wallet/state/policy UTXOs is an
   off-chain concern; not validated here.
 - **Blueprint parameter application** (`aiken blueprint apply` with
-  the real Policy NFT id/name) has not been exercised — the parameters
-  are declared and present in `plutus.json`, but no applied instance
-  exists yet (the NFT must be minted first).
+  the real Policy NFT id/name) **has now been exercised** — the SDK
+  applies the parameters per wallet and the Mesh↔Aiken applied-address
+  equivalence was verified for v2 (`ad801e2c…`) and v3
+  (`f45f7cb6…` for test policy `aa`×28); see
+  `docs/ENGINEERING_REPORT.md`.
 - **ExUnits are test-harness figures.** Real ledger costs will differ
   slightly (witness/datum overhead); the ~10x headroom above makes
   this low-risk, but it is not a measured on-chain figure.

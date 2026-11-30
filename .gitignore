@@ -7,3 +7,4 @@ dist/
 build/
 .DS_Store
 .demo-keys/
+packages/agent-langchain/.demo-state.json

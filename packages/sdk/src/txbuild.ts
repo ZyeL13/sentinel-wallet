@@ -193,6 +193,30 @@ function lovelaceOf(utxo: UTxO): bigint {
   return entry ? BigInt(entry.quantity) : 0n;
 }
 
+/**
+ * Non-lovelace assets of a UTXO, in Mesh amount-entry form.
+ * The wallet is ADA-only by construction, but tokens can arrive at the
+ * script address by accident; the SDK must carry them through the
+ * change/recovery outputs instead of dropping them — the validator now
+ * enforces this (adversarial review 2026-11-30).
+ */
+function nonLovelaceAssets(utxo: UTxO): Array<{ unit: string; quantity: string }> {
+  return utxo.output.amount
+    .filter((a) => a.unit !== "lovelace")
+    .map((a) => ({ unit: a.unit, quantity: a.quantity }));
+}
+
+/** Non-lovelace assets summed across UTXOs (same unit merged). */
+function sumNonLovelaceAssets(utxos: UTxO[]): Array<{ unit: string; quantity: string }> {
+  const totals = new Map<string, bigint>();
+  for (const u of utxos) {
+    for (const a of nonLovelaceAssets(u)) {
+      totals.set(a.unit, (totals.get(a.unit) ?? 0n) + BigInt(a.quantity));
+    }
+  }
+  return [...totals.entries()].map(([unit, q]) => ({ unit, quantity: q.toString() }));
+}
+
 function toExternalPayment(p: ResolvedPayment): ExternalPayment {
   return {
     recipientPkh: p.recipientPkh,
@@ -295,8 +319,12 @@ export async function buildAgentSpendTx(
     builder.txOut(payment.address, amount);
   }
   // Wallet change back to the sentinel address with the funds datum.
+  // Non-ADA assets from the funds UTXO ride along (validator-enforced).
   builder
-    .txOut(sentinelAddress, [{ unit: "lovelace", quantity: changeLovelace.toString() }])
+    .txOut(sentinelAddress, [
+      { unit: "lovelace", quantity: changeLovelace.toString() },
+      ...nonLovelaceAssets(refs.walletUtxo),
+    ])
     .txOutInlineDatumValue(walletDatum, "Mesh");
   // Recreated state: same lovelace as the input state UTXO.
   builder
@@ -412,6 +440,8 @@ export async function buildRecoverTx(
     .changeAddress(input.ownerAddress)
     .txOut(input.ownerAddress, [
       { unit: "lovelace", quantity: recoveredLovelace.toString() },
+      // Any non-ADA assets in the wallet UTXOs return to the owner too.
+      ...sumNonLovelaceAssets(input.walletUtxos),
     ]);
   const txHex = opts.offline ? builder.completeSync() : await builder.complete();
   return { txHex, recoveredLovelace };

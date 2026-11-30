@@ -30,7 +30,7 @@ const TEST_MNEMONIC = [
 
 const POLICY_ID = "aa".repeat(28);
 // Aiken-verified sentinel address for policy "aa"*28 / name "SENTINEL".
-const SENTINEL_ADDRESS = "addr_test1wzkcq83vzk8nzhdflns50q2n8d9efmtd0kyvphcr84cc3fcuduuhp";
+const SENTINEL_ADDRESS = "addr_test1wr697l9kkgks6hf6rqr8altg09msjzl7fapcskn3yefpqucp620z2";
 // Mesh-derived mint policy id for seed ("bb"*32, 0) — see policyMintScript
 // doc comment for why it differs from Aiken's e91bbd49… (indefinite CBOR).
 const MESH_MINT_POLICY_ID = "30dd58c8c7227260a68305beef3eb8162ff690605af0d748590cff5a";
@@ -218,6 +218,70 @@ describe("buildAgentSpendTx (offline)", () => {
       ),
     ).rejects.toThrow(/not in allowed_destinations/);
   });
+
+  it("carries non-ADA assets from the funds UTXO into the change output", async () => {
+    // Adversarial fix (2026-11-30): a token that arrived at the wallet
+    // address must survive the spend in the change output — the validator
+    // now enforces this, so the builder must emit it. The token unit can
+    // only appear in the change output here (payments are ADA-only).
+    const tokenUnit = "ee".repeat(28) + "544f4b";
+    const tokenRefs = {
+      ...refs(),
+      walletUtxo: utxo("01".repeat(32), 0, SENTINEL_ADDRESS, [
+        ...lovelace(10_000_000),
+        { unit: tokenUnit, quantity: "5" },
+      ]),
+    };
+    const { txHex } = await buildAgentSpendTx(
+      {
+        config: baseConfig(),
+        blueprint,
+        policy: samplePolicy,
+        state: sampleState,
+        refs: tokenRefs,
+        payments: [{ address: ownerAddress, recipientPkh: DEST, lovelace: 1_000_000n }],
+        agentAddress,
+        validityLowerMs: lowerMs,
+        validityUpperMs: upperMs,
+      },
+      { offline: true },
+    );
+    // The token unit can only appear in the change/recovery output here
+    // (payments are ADA-only). CBOR puts length prefixes between the
+    // policy-id and asset-name bytes, so assert on the two byte strings
+    // separately.
+    expect(txHex).toContain("ee".repeat(28));
+    expect(txHex).toContain("544f4b");
+  });
+
+  it("two builds from the same state snapshot spend the same state UTXO (race model)", async () => {
+    // The SDK is stateless: two spends built from one state read both
+    // succeed offline and both consume the same state input. On-chain
+    // only the first can confirm — the second fails at ledger validation
+    // (input already spent). This is the freeze/concurrency race model:
+    // a spend built pre-freeze and submitted post-freeze dies the same way.
+    const build = () =>
+      buildAgentSpendTx(
+        {
+          config: baseConfig(),
+          blueprint,
+          policy: samplePolicy,
+          state: sampleState,
+          refs: refs(),
+          payments: [{ address: ownerAddress, recipientPkh: DEST, lovelace: 1_000_000n }],
+          agentAddress,
+          validityLowerMs: lowerMs,
+          validityUpperMs: upperMs,
+        },
+        { offline: true },
+      );
+    const a = await build();
+    const b = await build();
+    const stateRef = "02".repeat(32);
+    expect(a.txHex).toContain(stateRef);
+    expect(b.txHex).toContain(stateRef);
+    expect(a.nextState.nonce).toBe(b.nextState.nonce);
+  });
 });
 
 describe("buildFreezeTx / buildRecoverTx (offline)", () => {
@@ -295,6 +359,35 @@ describe("buildFreezeTx / buildRecoverTx (offline)", () => {
     );
     expect(txHex).toMatch(/^[0-9a-f]+$/);
     expect(recoveredLovelace).toBe(10_000_000n);
+  });
+
+  it("recovery carries non-ADA assets from the wallet UTXOs to the owner", async () => {
+    // Same conservation rule as the spend change output: tokens in the
+    // wallet must return to the owner, not be dropped by the builder.
+    const tokenUnit = "ee".repeat(28) + "544f4b";
+    const { txHex } = await buildRecoverTx(
+      {
+        config: baseConfig(),
+        blueprint,
+        policy: samplePolicy,
+        walletUtxos: [
+          utxo("01".repeat(32), 0, SENTINEL_ADDRESS, [
+            ...lovelace(10_000_000),
+            { unit: tokenUnit, quantity: "5" },
+          ]),
+        ],
+        collateralUtxo: refs().collateralUtxo,
+        ownerUtxos: refs().payerUtxos,
+        ownerAddress,
+      },
+      { offline: true },
+    );
+    // The token unit can only appear in the change/recovery output here
+    // (payments are ADA-only). CBOR puts length prefixes between the
+    // policy-id and asset-name bytes, so assert on the two byte strings
+    // separately.
+    expect(txHex).toContain("ee".repeat(28));
+    expect(txHex).toContain("544f4b");
   });
 });
 

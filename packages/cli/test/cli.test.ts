@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadConfig, saveConfig, type CliConfig } from "../src/config.js";
+import { parseCommand } from "../src/cli.js";
 import { formatStatus, type WalletStatus } from "../src/status.js";
 import { OWNER, samplePolicy } from "../../sdk/test/fixtures.js";
 
@@ -33,6 +34,30 @@ describe("CLI config", () => {
     const path = join(dir, "config.json");
     saveConfig({ ...sampleConfig(), sentinelAddress: "" }, path);
     expect(loadConfig(path)).toBeNull();
+  });
+});
+
+describe("parseCommand", () => {
+  it("treats a flag after a one-word command as a flag, not a subcommand", () => {
+    expect(parseCommand(["freeze", "--yes"])).toEqual({ command: "freeze", rest: ["--yes"] });
+    expect(parseCommand(["unfreeze", "--yes"])).toEqual({ command: "unfreeze", rest: ["--yes"] });
+    expect(parseCommand(["recover", "--yes"])).toEqual({ command: "recover", rest: ["--yes"] });
+  });
+
+  it("keeps real two-word commands and passes their flags through", () => {
+    expect(parseCommand(["wallet", "status"])).toEqual({ command: "wallet status", rest: [] });
+    expect(parseCommand(["agent", "spend", "--to", "addr", "--amount", "1000"])).toEqual({
+      command: "agent spend",
+      rest: ["--to", "addr", "--amount", "1000"],
+    });
+    expect(parseCommand(["policy", "update", "--revoke"])).toEqual({
+      command: "policy update",
+      rest: ["--revoke"],
+    });
+    expect(parseCommand(["init", "--sentinel-address", "addr"])).toEqual({
+      command: "init",
+      rest: ["--sentinel-address", "addr"],
+    });
   });
 });
 
