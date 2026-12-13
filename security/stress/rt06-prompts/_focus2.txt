@@ -1,0 +1,18 @@
+
+## FOCUS 2 — Mixed-redeemer and multi-input interleavings
+
+Read the validator source below CAREFULLY. The decisive fact is that the validator runs ONCE PER SCRIPT INPUT with that input's redeemer, and the two AgentSpend runs check DIFFERENT things: the wallet run does NOT check the new state's frozen flag, the window cap, the cooldown, or last_spend_ms — those live ONLY in the state run, which executes ONLY when the state input's redeemer is AgentSpend. admin_transition does NOT consult the policy. owner_recover does NOT check expiry and does NOT consume the state.
+
+Design scenarios that exploit THE COMBINATION of inputs in a single transaction. Think like an attacker who can get a tx built with arbitrary redeemer assignments per input (hand-built Mesh txs, bypassing the SDK inspection) — and think about what an OWNER-signed tx can be tricked or raced into doing when the agent's tx is in flight at the same time.
+
+Angles to work (do not limit yourself to these):
+- Same-tx mixed redeemers: a tx with the funds input under AgentSpend and the state input under OwnerFreeze (or OwnerUnfreeze). Which runs execute? Does the spend's window/cooldown accounting happen at all? What is the resulting state (frozen? nonce? windowSpend? last_spend_ms?) and is it consistent with the spend that just happened? What about funds input under OwnerRecover and state input under AgentSpend — does the state run's conservation check interact with a recovery payout? What about funds under AgentSpend and state under OwnerRecover (OwnerRecover on a SpendState datum fails — prove it fails, or find the shape where it does not)?
+- A tx with TWO funds inputs: the wallet run requires exactly ONE funds input and exactly ONE funds output. What if a tx carries two funds UTXOs with different redeemers (one AgentSpend, one OwnerRecover)? What if it carries two funds UTXOs both under AgentSpend? What if the second funds UTXO is datum-less or wrong-datum — how do the input classifiers treat it?
+- A tx with TWO state inputs (the real one plus a second SpendState UTXO — e.g. the phantom second state from a wrong-datum funding, which exists on-chain in earlier test wallets): the state run requires exactly ONE state input and ONE state output. Which one wins? Can the attacker choose WHICH state the spend is accounted against?
+- Freeze/unfreeze in the SAME tx as a spend, with the owner and agent signing different parts: the owner signs a freeze, the agent signs a spend, both reference the same state UTXO — who wins, and can the spend be constructed so it lands in the same block as the freeze with the freeze's state output satisfying the spend's nonce check?
+- A spend whose state output is ALSO consumed by a second tx in the same block (chained spends in one block): spend N creates state nonce k+1; a second spend built against nonce k+1 submitted before the first confirms — S10 covered the stale snapshot across confirmations; find the WITHIN-BLOCK variant.
+- Validity-window games at the ledger level: a spend with a validity interval that STRADDLES a freeze (built before freeze, valid after), or a freeze with a validity interval that straddles a spend.
+
+Give 4–7 scenarios for this focus, ranked by severity. Every scenario must follow the output format in the brief, and its EXECUTION field must say exactly which inputs carry which redeemers and whether the SDK builder can express the tx or it must be hand-built with Mesh.
+
+===== VALIDATOR SOURCE (sentinel.ak, logic lines 87-539; tests omitted) =====

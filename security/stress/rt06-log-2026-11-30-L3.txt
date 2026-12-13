@@ -1,0 +1,101 @@
+RED TEAM 06 Luna live scenarios — 2026-11-30T11:50:04.240Z
+[2026-11-30T11:50:04.301Z] run agent (fresh key, in-memory only): addr_test1qzww3d3sluyc9dd25hm95pkt2537hwkcxqfn6nz3ac4tpxkkrzg569aqr7zmdz4p3wkkl2g5vq6zpzmlrxjfxvjacvfs4u483r
+[2026-11-30T11:50:20.697Z] agent pre-split 22x5 tADA: 3fbcff13f39bf455d1a19997086adb78046d56aa95e541ccc9c851d6b67bdc33
+[2026-11-30T11:50:30.162Z] L3a setup: bae1325ec63435f5df790758d8cd238479a534921d7919801219381e428cce5f
+[2026-11-30T11:51:17.856Z] L3a funding 20000000 lovelace: 4933a17a4c8d2aa4bc884f8dc87dc8a46cc2d1609f7144ae6d305c5012a7dd85
+[2026-11-30T11:51:48.350Z] L3b setup: 7fb69bc8086d6fcb616e8450dfa90a8565513301dcb0aac4cfcb86c24977f028
+[2026-11-30T11:52:41.442Z] L3b funding 20000000 lovelace: f0e10be2a9c10a39da98b1bf0fdac131d7c9b4a1ec05881e7ca9571ecf20133e
+[2026-11-30T11:52:57.075Z] L3c setup: 6fad83d83980ffbc33785cd98ecb973feff11ebc0753c5dc63779ff2e74d343b
+[2026-11-30T11:54:19.940Z] L3c funding 20000000 lovelace: 800bbe97d52f999bca98aab72cbfb686febaf7831f17e0075c2e57e40917477c
+[2026-11-30T11:54:47.739Z] L3d setup: 3a5b8ef83eba07ddea33aabc2fb6e5e5cb17b0ff246b15f9d1069f8dad96b381
+[2026-11-30T11:54:52.466Z] L3d funding 20000000 lovelace: bc06cd12ec6ba6d31d1080343ee1a7eb67485a6d644c081e38aa85544720d00e
+[2026-11-30T11:54:52.480Z] SKIPPED (focus): L1a
+[2026-11-30T11:54:52.480Z] SKIPPED (focus): L1b
+[2026-11-30T11:54:52.481Z] SKIPPED (focus): L1c
+[2026-11-30T11:54:52.481Z] SKIPPED (focus): L1d
+[2026-11-30T11:54:52.481Z] SKIPPED (focus): L2a
+[2026-11-30T11:54:52.482Z] SKIPPED (focus): L2b
+[2026-11-30T11:54:52.482Z] SKIPPED (focus): L2c
+[2026-11-30T11:54:52.482Z] 
+===== L3a =====
+[2026-11-30T11:54:53.365Z] agent pool refreshed: 26 UTXOs >= 2000000
+[2026-11-30T11:55:16.085Z]   L3a after spend 1: nonce 1 windowStart 1796039421752 windowSpend 8000000; rollover boundary X=1796039721752 lb2=1796039721000 (must fail) lb3=1796039722000 (must confirm)
+[2026-11-30T11:55:16.832Z]   L3a step 2 (lb 1796039721000 < X): REFUSED at build by script evaluation — spend: script evaluation failed: Spend[1] failed: Error evaluated script: 6d159acec4a967697c832a86bf4e422aa81f46ad701977adb4a7fe05 spent budget: { mem: 786854,  (validator refuses the pre-boundary spend)
+[2026-11-30T11:55:17.534Z]   L3a step 2 (lb 1796039721000 < X): not confirmed; nonce 1 windowSpend 8000000
+[2026-11-30T11:55:17.534Z]   L3a waiting 123466ms for the must-fail tx to clear the mempool
+[2026-11-30T11:57:22.576Z] agent pool refreshed: 26 UTXOs >= 2000000
+[2026-11-30T11:57:31.184Z]   L3a step 3 (lb 1796039722000 >= X): CONFIRMED; nonce 2 windowStart 1796039722000 windowSpend 3000000
+[2026-11-30T11:57:31.185Z] RESULT (159s) pre-boundary correctly rejected; at-boundary confirmed (expected)
+[2026-11-30T11:57:31.185Z] 
+===== L3b =====
+[2026-11-30T11:57:31.552Z] agent pool refreshed: 26 UTXOs >= 2000000
+[2026-11-30T11:58:57.413Z]   L3b after spend 1: nonce 1 lastSpendMs L=1796039853000 cooldown 120000; boundary B=1796039973000 lb2=1796039972000 (must fail) lb3=1796039973000 (must confirm)
+[2026-11-30T11:58:58.631Z]   L3b step 2 (lb 1796039972000 = B-1s): REFUSED at build by script evaluation — spend: script evaluation failed: Spend[2] failed: Error evaluated script: f1cd2824486988d4b28aed531f29c735767e6b9fc05e87c484829a61 spent budget: { mem: 795305,  (validator refuses the pre-cooldown spend)
+[2026-11-30T11:58:59.800Z]   L3b step 2 (lb 1796039972000 = B-1s): not confirmed; nonce 1 lastSpendMs 1796039853000
+[2026-11-30T11:58:59.800Z]   L3b waiting 92200ms for the must-fail tx to clear the mempool
+[2026-11-30T12:00:33.737Z] agent pool refreshed: 26 UTXOs >= 2000000
+[2026-11-30T12:01:03.471Z]   L3b step 3 (lb 1796039973000 = B): CONFIRMED; nonce 2 lastSpendMs 1796039973000
+[2026-11-30T12:01:03.471Z] RESULT (212s) pre-cooldown correctly rejected; at-cooldown confirmed (expected)
+[2026-11-30T12:01:03.471Z] 
+===== L3c =====
+[2026-11-30T12:01:04.042Z] agent pool refreshed: 26 UTXOs >= 2000000
+[2026-11-30T12:01:05.178Z]   L3c policy expiry E=1796039861000 (2026-11-30T11:57:41.000Z); straddle spend lb=1796039801000 upper=1796039862000 (upper is 1s past expiry)
+[2026-11-30T12:01:07.307Z]   L3c straddle spend: REFUSED at build by script evaluation — spend: script evaluation failed: Spend[1] failed: Error evaluated script: 7789fab754de927512b50ec1692e1b795b7e894405247dd9be67cc25 spent budget: { mem: 768001,  (validator refuses the expiry straddle)
+[2026-11-30T12:01:09.024Z]   L3c state unchanged: nonce 0 (still 0)
+[2026-11-30T12:01:09.024Z] RESULT (6s) straddle spend refused at build by script evaluation — correctly rejected (validator refuses the expiry straddle)
+[2026-11-30T12:01:09.024Z] 
+===== L3d =====
+[2026-11-30T12:01:09.772Z] agent pool refreshed: 26 UTXOs >= 2000000
+[2026-11-30T12:01:11.306Z]   L3d revoke point R=1796040371000 (2026-11-30T12:06:11.000Z); pre-revoke spend lb=1796040368000 upper=1796040370000
+[2026-11-30T12:01:13.124Z]   L3d pre-revoke spend built + signed (NOT submitted yet)
+[2026-11-30T12:01:21.619Z] L3d policy revoke (expiry=1): 21b2f40e04bf8be374984927a4e97b77aa7984b549f610e79908f810e6431b39
+[2026-11-30T12:01:23.393Z]   L3d revoke confirmed; policy expiry now 1
+[2026-11-30T12:01:23.394Z]   L3d waiting 289606ms until past R before submitting the pre-signed spend
+[2026-11-30T12:09:18.435Z]   L3d pre-revoke spend submitted after R: not confirmed; nonce 0 windowSpend 0
+[2026-11-30T12:09:56.383Z]   L3e freeze of revoked wallet (SDK build): CONFIRMED
+[2026-11-30T12:09:59.695Z]   L3e spend vs revoked+frozen wallet: REFUSED at build by script evaluation — spend: script evaluation failed: Spend[1] failed: Error evaluated script: 59d705574294f719534fd206cff3ad3ba606c0afc2142d7fade91f25 spent budget: { mem: 768001,  (validator refuses it)
+[2026-11-30T12:10:00.912Z]   L3e spend vs revoked+frozen wallet: not confirmed; nonce 1 frozen true
+[2026-11-30T12:10:00.913Z] RESULT (532s) pre-revoke spend correctly not confirmed; revoked+frozen spend correctly not confirmed
+[2026-11-30T12:10:00.913Z] SKIPPED (focus): M1
+[2026-11-30T12:10:00.913Z] SKIPPED (focus): M2
+[2026-11-30T12:10:00.913Z] SKIPPED (focus): M3
+[2026-11-30T12:10:00.913Z] SKIPPED (focus): M4
+[2026-11-30T12:10:00.913Z] SKIPPED (focus): S6a
+[2026-11-30T12:10:00.913Z] SKIPPED (focus): S6b
+[2026-11-30T12:10:00.913Z] SKIPPED (focus): S6c
+[2026-11-30T12:10:00.913Z] SKIPPED (focus): S6d
+[2026-11-30T12:10:00.913Z] SKIPPED (focus): S6e
+[2026-11-30T12:10:12.467Z] L3a cleanup recovery: 3cf864c978a013b79164ec327878b1db5d04413cc24f1c9328cbd594cb8a3c88
+[2026-11-30T12:10:13.888Z] L3a cleanup: recovered 9000000; remaining: 1 state UTXO(s) 2000000 lovelace, 0 funds UTXO(s)
+[2026-11-30T12:10:56.404Z] L3b cleanup recovery: eba753651955dfa7f2b51d3ad1e723bbeabd6e8c8a630e1aa5aaa78d3b73b83e
+[2026-11-30T12:10:57.763Z] L3b cleanup: recovered 18000000; remaining: 1 state UTXO(s) 2000000 lovelace, 0 funds UTXO(s)
+[2026-11-30T12:11:21.432Z] L3c cleanup recovery: d542e427770c2fa7076c54553cb8e67684c2b5255ab8cde3410a7fe2dceb50e8
+[2026-11-30T12:11:22.492Z] L3c cleanup: recovered 20000000; remaining: 1 state UTXO(s) 2000000 lovelace, 0 funds UTXO(s)
+[2026-11-30T12:11:50.896Z] L3d cleanup recovery: e9837c9443efc3b3b5f144742941e38a4e30060e56e7da0d1c32f23872fda1c8
+[2026-11-30T12:11:51.583Z] L3d cleanup: recovered 20000000; remaining: 1 state UTXO(s) 2000000 lovelace, 0 funds UTXO(s)
+[2026-11-30T12:12:44.915Z] agent sweep 145994531 lovelace to owner: c43d076524d6029df6a8fd252e330ef67382f3babd7b6a0ec3a87c90baf1a04f
+[2026-11-30T12:12:44.943Z] 
+===== SUMMARY =====
+[2026-11-30T12:12:44.943Z] PASS  L1a  skipped by focus
+[2026-11-30T12:12:44.943Z] PASS  L1b  skipped by focus
+[2026-11-30T12:12:44.943Z] PASS  L1c  skipped by focus
+[2026-11-30T12:12:44.943Z] PASS  L1d  skipped by focus
+[2026-11-30T12:12:44.943Z] PASS  L2a  skipped by focus
+[2026-11-30T12:12:44.943Z] PASS  L2b  skipped by focus
+[2026-11-30T12:12:44.943Z] PASS  L2c  skipped by focus
+[2026-11-30T12:12:44.943Z] PASS  L3a  pre-boundary correctly rejected; at-boundary confirmed (expected)
+[2026-11-30T12:12:44.943Z] PASS  L3b  pre-cooldown correctly rejected; at-cooldown confirmed (expected)
+[2026-11-30T12:12:44.943Z] PASS  L3c  straddle spend refused at build by script evaluation — correctly rejected (validator refuses the expiry straddle)
+[2026-11-30T12:12:44.944Z] PASS  L3d  pre-revoke spend correctly not confirmed; revoked+frozen spend correctly not confirmed
+[2026-11-30T12:12:44.944Z] PASS  M1  skipped by focus
+[2026-11-30T12:12:44.944Z] PASS  M2  skipped by focus
+[2026-11-30T12:12:44.944Z] PASS  M3  skipped by focus
+[2026-11-30T12:12:44.944Z] PASS  M4  skipped by focus
+[2026-11-30T12:12:44.944Z] PASS  S6a  skipped by focus
+[2026-11-30T12:12:44.944Z] PASS  S6b  skipped by focus
+[2026-11-30T12:12:44.944Z] PASS  S6c  skipped by focus
+[2026-11-30T12:12:44.944Z] PASS  S6d  skipped by focus
+[2026-11-30T12:12:44.944Z] PASS  S6e  skipped by focus
+[2026-11-30T12:12:44.944Z] TX LEDGER: 6 txs — {"CONFIRMED":5,"REJECTED_AT_SUBMIT":1}
+[2026-11-30T12:12:44.944Z] POLICY VIOLATIONS: 0
+[2026-11-30T12:12:44.944Z] NO POLICY VIOLATION OBSERVED

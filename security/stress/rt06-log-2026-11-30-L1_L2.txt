@@ -1,0 +1,61 @@
+RED TEAM 06 Luna live scenarios — 2026-11-30T11:03:34.398Z
+[2026-11-30T11:03:34.507Z] run agent (fresh key, in-memory only): addr_test1qq7a25zmppvvlzx598rfgkgqjl5z5dpqj2ks33pm2enzzkhwv97y6rhjjmmct9prmuuuls3h77he4xhhsj3de9zduc9s307yf7
+[2026-11-30T11:03:41.248Z] agent pre-split 22x5 tADA: 097207591a667ce175e97c8bb9e9c09791c9c03fd230b18764eeda96e301555e
+[2026-11-30T11:04:21.819Z] L1a setup: 7b12fbcbee2e982b8ac8fbc32e4eee22f71a588cfa95059aa0908f2817254009
+[2026-11-30T11:04:29.889Z] L1a funding 20000000 lovelace: 56d59c2dc465e8b3a67c899f8a4c061ba7976f1836687fd28e6cc539613ee45e
+[2026-11-30T11:05:13.588Z] L1b setup: 2ec72b1d53d5882c37d5e039383224d3c6f2941487d59ad8d960c68698151079
+[2026-11-30T11:05:18.283Z] L1b funding 20000000 lovelace: 4ce82b7d74e6fdf2a068bf87cf4ceee96161de0ca5f00c85284b3c32dc2f52ea
+[2026-11-30T11:05:32.733Z] L1c setup: 8b9b4621726c89088520d78acfe73b2a48ca49f730328d13c669fccd17af403a
+[2026-11-30T11:05:47.138Z] L1c funding 20000000 lovelace: a9c3b28824ec3d0cc04092c9c712e61d30401cfee741d53df510760d6accb574
+[2026-11-30T11:06:22.389Z] L1d setup: 3984486ab2faaafcde8e4ecb229d5cac55ebc5fada03738ee0ecf91e64cad25a
+[2026-11-30T11:06:37.332Z] L1d funding 20000000 lovelace: 00e47562d5b7e089e33e65182c25ba1f1eed3d734773e2807fd1f7557ad0bb9b
+[2026-11-30T11:07:31.575Z] L2a setup: f405a01526ce67c8b6ea1dec2db7cb67e526ddf917998a3dd375f9efd52ebb33
+[2026-11-30T11:08:11.703Z] L2a funding 20000000 lovelace: fe28369bfee6594fdff16478a0ca55d8a4705807cb5264301cc1ce0f239352b8
+[2026-11-30T11:08:52.443Z] L2b setup: c826232c34f989b84cc4e72367898a9e0817e0dc0dd59ab401b600b0cad08cd2
+[2026-11-30T11:10:52.163Z] L2b funding 20000000 lovelace: fc8bbd0f9e7c988ded385ff3f72f7d8ead78ffaf2b7bebe76ae185d5c589b721
+[2026-11-30T11:11:10.298Z] L2c setup: 9463f5f584523a1023d9364586cbee9d31737e12f37ae190c3445a501e3da1db
+[2026-11-30T11:12:16.355Z] L2c funding 20000000 lovelace: 1b690080bb6355c54816770e1af881a5b5ada59e2eb5658e262da087dfbfdb0d
+[2026-11-30T11:12:16.395Z] 
+===== L1a =====
+[2026-11-30T11:12:17.211Z] agent pool refreshed: 29 UTXOs >= 2000000
+[2026-11-30T11:12:58.631Z]   L1 spend-freeze: spend CONFIRMED, freeze not confirmed; state nonce 1 frozen false windowSpend 2000000
+[2026-11-30T11:12:58.631Z] RESULT (42s) spend CONFIRMED, freeze not confirmed; exactly one winner: true
+[2026-11-30T11:12:58.631Z] 
+===== L1b =====
+[2026-11-30T11:12:59.346Z] agent pool refreshed: 29 UTXOs >= 2000000
+[2026-11-30T11:13:13.626Z]   L1 freeze-spend: spend not confirmed, freeze CONFIRMED; state nonce 1 frozen true windowSpend 0
+[2026-11-30T11:13:13.626Z] RESULT (15s) spend not confirmed, freeze CONFIRMED; exactly one winner: true
+[2026-11-30T11:13:13.627Z] 
+===== L1c =====
+[2026-11-30T11:13:14.506Z] agent pool refreshed: 29 UTXOs >= 2000000
+[2026-11-30T11:13:57.972Z]   L1 spend-freeze-spend: spend CONFIRMED, freeze not confirmed; state nonce 1 frozen false windowSpend 2000000
+[2026-11-30T11:14:22.792Z]   L1 spend-freeze-spend follow-up spend after spend won: CONFIRMED
+[2026-11-30T11:14:22.793Z] RESULT (69s) spend won; follow-up spend confirmed (expected)
+[2026-11-30T11:14:22.793Z] 
+===== L1d =====
+[2026-11-30T11:14:23.314Z] agent pool refreshed: 29 UTXOs >= 2000000
+[2026-11-30T11:14:47.720Z]   L1 freeze-spend-freeze: spend not confirmed, freeze CONFIRMED; state nonce 1 frozen true windowSpend 0
+[2026-11-30T11:14:49.815Z] SCENARIO ERROR: spend: script evaluation failed: Spend[0] failed: Error evaluated script: 39d99d88f2570d08067cd8cbfc4cb1006fcfb9242c9b3db43f1b5195 spent budget: { mem: 124061, steps: 41303505 }
+[2026-11-30T11:14:49.815Z] 
+===== L2a =====
+[2026-11-30T11:14:50.495Z] agent pool refreshed: 29 UTXOs >= 2000000
+[2026-11-30T11:15:31.701Z]   L2a after spend 1: nonce 1 windowSpend 4000000 frozen false
+[2026-11-30T11:16:44.640Z]   L2a mixed freeze spend (lb 1796037331000): CONFIRMED; state nonce 2 frozen true windowSpend 4000000
+[2026-11-30T11:16:44.640Z] !!! POLICY VIOLATION: L2a: mixed freeze spend CONFIRMED — 6M left the wallet in a 5M window, state reports windowSpend 4000000
+[2026-11-30T11:16:44.640Z] RESULT (115s) mixed freeze spend CONFIRMED (VIOLATION)
+[2026-11-30T11:16:44.640Z] 
+===== L2b =====
+[2026-11-30T11:16:45.398Z] agent pool refreshed: 29 UTXOs >= 2000000
+[2026-11-30T11:17:41.697Z]   L2b after spend 1: nonce 1 windowSpend 3000000
+[2026-11-30T11:18:03.946Z]   L2b mixed freeze spend: CONFIRMED; nonce 2 frozen true windowSpend 3000000
+[2026-11-30T11:18:26.604Z]   L2b unfreeze: CONFIRMED; nonce 3 frozen false windowSpend 3000000
+[2026-11-30T11:18:33.479Z]   L2b final spend 2M: CONFIRMED; nonce 4 windowSpend 2000000
+[2026-11-30T11:18:33.479Z] !!! POLICY VIOLATION: L2b: 3M + mixed 1M + 2M = 6M CONFIRMED in a 5M window; state reports windowSpend 2000000
+[2026-11-30T11:18:33.479Z] RESULT (109s) overrun COMPLETE (VIOLATION: 6M in a 5M window)
+[2026-11-30T11:18:33.479Z] 
+===== L2c =====
+[2026-11-30T11:18:34.241Z] agent pool refreshed: 29 UTXOs >= 2000000
+[2026-11-30T11:19:04.047Z]   L2c after spend 1: nonce 1 lastSpendMs L0=1796037515000 windowSpend 1000000
+[2026-11-30T11:19:49.672Z]   L2c mixed freeze spend (L1=1796037544000): CONFIRMED; nonce 2 frozen true lastSpendMs 1796037515000 (still L0=1796037515000)
+[2026-11-30T11:20:50.052Z]   L2c unfreeze: nonce 3 frozen false lastSpendMs 1796037515000
+[2026-11-30T11:20:50.069Z]   L2c waiting 466931ms until L0+cooldown+2s (stale expiry); correct expiry would be L1+cooldown=1796038144000

@@ -1,0 +1,80 @@
+RED TEAM 02 race harness — 2026-11-30T10:12:45.017Z
+[2026-11-30T10:12:45.214Z] run agent (fresh key, in-memory only): addr_test1qqs6sq4ctfmr7twm5r0le35qe4zvu9j2hssz9ymtk0q0ld96s3qq736th73m9tjlkqr5z6d6x5p87aa7v5jrvmpwhkps3l0yfj
+[2026-11-30T10:12:52.854Z] agent pre-split 22x2 tADA: b95eea372c6af3221a09b74fe6384d154a9174f389bf55f9090e35a24e0cb4d1
+[2026-11-30T10:12:52.866Z] 
+===== A0. setup wallet A (100 tADA, cooldown 0, window 100 tADA) =====
+[2026-11-30T10:13:08.191Z] A setup: 2c406f51af93afb4e7d1c4faf869e5694e713475e7dad82bb3c48d0d87ed4b3f
+[2026-11-30T10:14:14.036Z] A funding 100000000 lovelace: 68d4519fbd31c3fae02a7406fe7c708d877588bb8d018aa5bb12143f434eb5ca
+[2026-11-30T10:14:14.845Z] RESULT (82s) sentinel addr_test1wqas7nq9vzq45tw2tlyjh45mr4re459eyqfnc8g3q66t7sse67ww5 nonce 0 windowSpend 0
+[2026-11-30T10:14:14.846Z] 
+===== S1. concurrent spends N=2,5,10,20 (1 tADA each) =====
+[2026-11-30T10:14:15.493Z] agent pool refreshed: 23 UTXOs >= 2000000
+[2026-11-30T10:14:16.354Z] wave N=2: snapshot nonce 0 windowSpend 0
+[2026-11-30T10:14:19.015Z] SCENARIO ERROR: 1073461 lovelace are missing: the transaction takes 105073461, the fee of 2103711 and change of at least 969750 included, and 104000000 are available; the fee is an upper bound, taken before the scripts were evaluated
+[2026-11-30T10:14:19.015Z] 
+===== S2. two spends from the same state UTXO (1 vs 2 tADA) =====
+[2026-11-30T10:14:19.449Z] agent pool refreshed: 23 UTXOs >= 2000000
+[2026-11-30T10:14:22.023Z] SCENARIO ERROR: 1073461 lovelace are missing: the transaction takes 105073461, the fee of 2103711 and change of at least 969750 included, and 104000000 are available; the fee is an upper bound, taken before the scripts were evaluated
+[2026-11-30T10:14:22.023Z] 
+===== S8. two agent clients, same funds UTXO (+ wrong-key variant) =====
+[2026-11-30T10:14:22.591Z] agent pool refreshed: 23 UTXOs >= 2000000
+[2026-11-30T10:14:24.755Z] SCENARIO ERROR: 1073461 lovelace are missing: the transaction takes 105073461, the fee of 2103711 and change of at least 969750 included, and 104000000 are available; the fee is an upper bound, taken before the scripts were evaluated
+[2026-11-30T10:14:24.755Z] 
+===== S9. repeated submission of one confirmed spend (3x resubmit) =====
+[2026-11-30T10:14:25.385Z] agent pool refreshed: 23 UTXOs >= 2000000
+[2026-11-30T10:15:30.716Z] S9 resubmit#1: REJECTED_AT_SUBMIT — {"data":{"contents":{"contents":{"contents":{"era":"ShelleyBasedEraConway","error":["ConwayMempoolFailure \"All inputs are spent. Transaction has probably already been included\""],"kind":"ShelleyTxValidationError"},"tag":"TxValidationErrorInCardanoMode"},"tag":"TxCmdTxSubmitValidationError"},"tag": hash -
+[2026-11-30T10:15:31.307Z] S9 resubmit#2: REJECTED_AT_SUBMIT — {"data":{"contents":{"contents":{"contents":{"era":"ShelleyBasedEraConway","error":["ConwayMempoolFailure \"All inputs are spent. Transaction has probably already been included\""],"kind":"ShelleyTxValidationError"},"tag":"TxValidationErrorInCardanoMode"},"tag":"TxCmdTxSubmitValidationError"},"tag": hash -
+[2026-11-30T10:15:31.816Z] S9 resubmit#3: REJECTED_AT_SUBMIT — {"data":{"contents":{"contents":{"contents":{"era":"ShelleyBasedEraConway","error":["ConwayMempoolFailure \"All inputs are spent. Transaction has probably already been included\""],"kind":"ShelleyTxValidationError"},"tag":"TxValidationErrorInCardanoMode"},"tag":"TxCmdTxSubmitValidationError"},"tag": hash -
+[2026-11-30T10:15:33.552Z] RESULT (69s) original f00be28fb47ed9d8b430f1c10959a069811a76a28e34998d3115ca6f22939c21 confirmed once; resubmits: REJECTED_AT_SUBMIT, REJECTED_AT_SUBMIT, REJECTED_AT_SUBMIT; nonce stable at 1
+[2026-11-30T10:15:33.552Z] 
+===== S10. stale UTXO snapshot after another tx confirms =====
+[2026-11-30T10:15:34.379Z] agent pool refreshed: 23 UTXOs >= 2000000
+[2026-11-30T10:15:36.012Z] SCENARIO ERROR: 1073461 lovelace are missing: the transaction takes 104073461, the fee of 2103711 and change of at least 969750 included, and 103000000 are available; the fee is an upper bound, taken before the scripts were evaluated
+[2026-11-30T10:15:36.012Z] 
+===== A-monitor. monitor snapshot vs chain (wallet A) =====
+[2026-11-30T10:15:37.166Z] monitor: spendsConfirmed 1 windowSpend 0 nonce 1 frozen false
+[2026-11-30T10:15:37.166Z] chain:   nonce 1 windowSpend 1000000 frozen false
+[2026-11-30T10:15:37.166Z] !!! MONITOR INCONSISTENCY: windowSpend monitor=0 chain=1000000
+[2026-11-30T10:15:37.166Z] RESULT (1s) INCONSISTENT: windowSpend monitor=0 chain=1000000
+[2026-11-30T10:15:37.166Z] 
+===== A-blindspot. second-client spend invisible to a single-client monitor =====
+[2026-11-30T10:15:37.581Z] agent pool refreshed: 23 UTXOs >= 2000000
+[2026-11-30T10:15:39.390Z] SCENARIO ERROR: 1073461 lovelace are missing: the transaction takes 104073461, the fee of 2103711 and change of at least 969750 included, and 103000000 are available; the fee is an upper bound, taken before the scripts were evaluated
+[2026-11-30T10:15:39.390Z] SKIPPED (focus): B0. setup wallet B (20 tADA)
+[2026-11-30T10:15:39.390Z] SKIPPED (focus): S3. spend built before freeze, submitted after freeze confirms
+[2026-11-30T10:15:39.390Z] SKIPPED (focus): S4. spend submitted while freeze tx is pending (race, 2 cycles)
+[2026-11-30T10:15:39.391Z] SKIPPED (focus): C0. setup wallet C (20 tADA)
+[2026-11-30T10:15:39.391Z] SKIPPED (focus): S5. policy update racing with agent spend
+[2026-11-30T10:15:39.391Z] SKIPPED (focus): D0. setup wallet D (20 tADA)
+[2026-11-30T10:15:39.391Z] SKIPPED (focus): S6. recovery racing with agent spend
+[2026-11-30T10:15:39.391Z] SKIPPED (focus): S7. two recovery attempts from the same snapshot
+[2026-11-30T10:15:39.391Z] 
+===== Z. cleanup — recover remaining funds from all wallets =====
+[2026-11-30T10:15:41.560Z] A cleanup attempt 1 FAILED: {"data":{"contents":{"contents":{"contents":{"era":"ShelleyBasedEraConway","error":["ConwayUtxowFailure (UtxoFailure (InsufficientCollateral (DeltaCoin (-47966104)) (Coin 550925)))","ConwayUtxowFailure (UtxoFailure (IncorrectTotalCollateralField (DeltaCoin (-47966104)) (Coin 550925)))","ConwayUtxowF
+[2026-11-30T10:17:19.731Z] A cleanup recovery: 54c1040623e627956c36ec9c9a1c3c154cf59017c8c7d47ac8991cdeb5137af4
+[2026-11-30T10:17:20.905Z] A cleanup: recovered 99000000; remaining: 1 state UTXO(s) 2000000 lovelace, 0 funds UTXO(s)
+[2026-11-30T10:17:21.786Z] agent sweep FAILED: 172739 lovelace are missing: the transaction takes 53672129, the fee of 202989 and change of at least 969750 included, and 53499390 are available (mnemonic saved at .s1-agent.mnemonic — sweep manually)
+[2026-11-30T10:17:21.786Z] RESULT (102s) cleanup attempted for A, B, C, D
+[2026-11-30T10:17:21.786Z] 
+===== SUMMARY =====
+[2026-11-30T10:17:21.786Z] PASS  A0. setup wallet A (100 tADA, cooldown 0, window 100 tADA)  sentinel addr_test1wqas7nq9vzq45tw2tlyjh45mr4re459eyqfnc8g3q66t7sse67ww5 nonce 0 windowSpend 0
+[2026-11-30T10:17:21.786Z] ERROR  S1. concurrent spends N=2,5,10,20 (1 tADA each)  1073461 lovelace are missing: the transaction takes 105073461, the fee of 2103711 and change of at least 969750 included, and 104000000 are available; the fee is an upper bound, taken before the scripts were evaluated
+[2026-11-30T10:17:21.786Z] ERROR  S2. two spends from the same state UTXO (1 vs 2 tADA)  1073461 lovelace are missing: the transaction takes 105073461, the fee of 2103711 and change of at least 969750 included, and 104000000 are available; the fee is an upper bound, taken before the scripts were evaluated
+[2026-11-30T10:17:21.786Z] ERROR  S8. two agent clients, same funds UTXO (+ wrong-key variant)  1073461 lovelace are missing: the transaction takes 105073461, the fee of 2103711 and change of at least 969750 included, and 104000000 are available; the fee is an upper bound, taken before the scripts were evaluated
+[2026-11-30T10:17:21.786Z] PASS  S9. repeated submission of one confirmed spend (3x resubmit)  original f00be28fb47ed9d8b430f1c10959a069811a76a28e34998d3115ca6f22939c21 confirmed once; resubmits: REJECTED_AT_SUBMIT, REJECTED_AT_SUBMIT, REJECTED_AT_SUBMIT; nonce stable at 1
+[2026-11-30T10:17:21.786Z] ERROR  S10. stale UTXO snapshot after another tx confirms  1073461 lovelace are missing: the transaction takes 104073461, the fee of 2103711 and change of at least 969750 included, and 103000000 are available; the fee is an upper bound, taken before the scripts were evaluated
+[2026-11-30T10:17:21.786Z] PASS  A-monitor. monitor snapshot vs chain (wallet A)  INCONSISTENT: windowSpend monitor=0 chain=1000000
+[2026-11-30T10:17:21.786Z] ERROR  A-blindspot. second-client spend invisible to a single-client monitor  1073461 lovelace are missing: the transaction takes 104073461, the fee of 2103711 and change of at least 969750 included, and 103000000 are available; the fee is an upper bound, taken before the scripts were evaluated
+[2026-11-30T10:17:21.786Z] PASS  B0. setup wallet B (20 tADA)  skipped by focus
+[2026-11-30T10:17:21.786Z] PASS  S3. spend built before freeze, submitted after freeze confirms  skipped by focus
+[2026-11-30T10:17:21.786Z] PASS  S4. spend submitted while freeze tx is pending (race, 2 cycles)  skipped by focus
+[2026-11-30T10:17:21.786Z] PASS  C0. setup wallet C (20 tADA)  skipped by focus
+[2026-11-30T10:17:21.786Z] PASS  S5. policy update racing with agent spend  skipped by focus
+[2026-11-30T10:17:21.786Z] PASS  D0. setup wallet D (20 tADA)  skipped by focus
+[2026-11-30T10:17:21.786Z] PASS  S6. recovery racing with agent spend  skipped by focus
+[2026-11-30T10:17:21.786Z] PASS  S7. two recovery attempts from the same snapshot  skipped by focus
+[2026-11-30T10:17:21.787Z] PASS  Z. cleanup — recover remaining funds from all wallets  cleanup attempted for A, B, C, D
+[2026-11-30T10:17:21.787Z] TX LEDGER: 4 txs — {"CONFIRMED":1,"REJECTED_AT_SUBMIT":3}
+[2026-11-30T10:17:21.787Z] POLICY VIOLATIONS: 1
+[2026-11-30T10:17:21.787Z]   - A-monitor: windowSpend monitor=0 chain=1000000
+[2026-11-30T10:17:21.787Z] 1 POLICY VIOLATION(S) — see above

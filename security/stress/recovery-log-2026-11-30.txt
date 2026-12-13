@@ -1,0 +1,17 @@
+orphan recovery — 2026-11-30T10:30:45.301Z
+[2026-11-30T10:30:48.632Z] run1-A: policyId 5d7cf986881b… funds 100000000 in 1 UTXO(s), state nonce 0
+[2026-11-30T10:33:56.356Z] run1-A: recovery attempt 1 failed: {"data":{"contents":{"contents":{"contents":{"era":"ShelleyBasedEraConway","error":["ConwayUtxowFailure (UtxoFailure (InsufficientCollateral (DeltaCoin (-112556923)) (Coin 550310)))","ConwayUtxowFailure (UtxoFailure (IncorrectTotalCollateralField (DeltaCoin (-112556923)) (Coin 550310)))","ConwayUtxo
+[2026-11-30T10:35:59.461Z] run1-A: RECOVERED 100000000 (tx c7d3b92cffd93ef735101e1f1f7b428648e340f64c626d7390bdbb0dd726c4e2); funds after 0
+[2026-11-30T10:36:02.300Z] run2-A: policyId f073d2fe896b… funds 97000000 in 1 UTXO(s), state nonce 3
+[2026-11-30T10:36:33.506Z] run2-A: RECOVERED 97000000 (tx d38107e9e9001e56f53e60fd1ff3e47380f1c6a4de34ae85251250bfadd2ccf2); funds after 0
+[2026-11-30T10:36:35.317Z] launch4-C: policyId 478154bb3b7a… funds 19000000 in 1 UTXO(s), state nonce 1
+[2026-11-30T10:37:34.161Z] launch4-C: RECOVERED 19000000 (tx d3c4b30e844ddf2a3566a48b2b771ac5dc7fe7727947b80ee653a35684d2569d); funds after 0
+[2026-11-30T10:37:36.393Z] launch4-D: policyId a4c76c82352e… funds 30000000 in 2 UTXO(s), state nonce 0
+[2026-11-30T10:38:46.990Z] launch4-D: RECOVERED 30000000 (tx 76ba199a55fddae5c95b43a8c315a4be7dc7dc75de1922e9214f697edcf36a94); funds after 0
+[2026-11-30T10:38:51.600Z] diag1: policyId 571b508fc6d7… funds 20000000 in 1 UTXO(s), state nonce 0
+[2026-11-30T10:39:05.036Z] diag1: RECOVERED 20000000 (tx f933c2d5318ad1c71540308719d85fd2cf349342928f56738ba43ad84cda069e); funds after 0
+[2026-11-30T10:39:07.373Z] diag2: policyId 80c295bfd16d… funds 20000000 in 1 UTXO(s), state nonce 0
+[2026-11-30T10:39:51.289Z] diag2: RECOVERED 20000000 (tx d797244803beec365a72490234af29210dab8b8374e61f6f8b23d04377f97a32); funds after 0
+[2026-11-30T10:39:53.845Z] s1run2-A (expect empty): policyId 4e0788f16119… funds 0 in 0 UTXO(s), state nonce 9
+[2026-11-30T10:39:53.845Z] s1run2-A (expect empty): already empty — nothing to recover
+[2026-11-30T10:39:53.845Z] TOTAL RECOVERED: 286000000 lovelace

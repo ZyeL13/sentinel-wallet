@@ -1,0 +1,453 @@
+validator sentinel(policy_nft_policy: PolicyId, policy_nft_name: ByteArray) {
+  spend(
+    datum: Option<SentinelDatum>,
+    redeemer: SentinelRedeemer,
+    own_ref: OutputReference,
+    tx: Transaction,
+  ) {
+    // Fails if `own_ref` is not among the transaction inputs.
+    let own_addr = resolve_input(tx.inputs, own_ref).address
+    when redeemer is {
+      AgentSpend ->
+        when datum is {
+          Some(WalletFunds { .. }) ->
+            agent_spend_wallet(tx, own_addr, policy_nft_policy, policy_nft_name)
+          Some(SpendState { .. }) ->
+            agent_spend_state(tx, own_addr, policy_nft_policy, policy_nft_name)
+          None -> fail
+        }
+      OwnerFreeze -> admin_transition(tx, own_addr, datum, True)
+      OwnerUnfreeze -> admin_transition(tx, own_addr, datum, False)
+      OwnerRecover ->
+        when datum is {
+          Some(WalletFunds { owner_pkh }) ->
+            owner_recover(tx, own_addr, owner_pkh)
+          _ -> fail
+        }
+    }
+  }
+
+  else(_) {
+    fail
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Policy authentication (CIP-31 reference input)
+// ---------------------------------------------------------------------------
+
+/// Find and authenticate the Policy UTXO: exactly one reference input
+/// must carry exactly one Policy NFT, its datum must be inline and decode
+/// to a `PolicyDatum` with `policy_version == 1`. Anything else fails the
+/// transaction (fail-closed via `expect`).
+fn policy_from_refs(
+  tx: Transaction,
+  nft_policy: PolicyId,
+  nft_name: ByteArray,
+) -> PolicyDatum {
+  let refs = tx.reference_inputs
+    |> list.filter(
+        fn(input) { quantity_of(input.output.value, nft_policy, nft_name) == 1 },
+      )
+  expect [ref_input] = refs
+  expect InlineDatum(data) = ref_input.output.datum
+  expect policy: PolicyDatum = data
+  expect policy.policy_version == 1
+  policy
+}
+
+// ---------------------------------------------------------------------------
+// Datum decoding helpers
+// ---------------------------------------------------------------------------
+
+/// Soft-decode an output datum into a `SentinelDatum`. Returns `None`
+/// for missing / hashed / malformed / foreign datums (never fails).
+fn as_sentinel_datum(d: Datum) -> Option<SentinelDatum> {
+  when d is {
+    InlineDatum(data) ->
+      if data is WalletFunds { owner_pkh }: SentinelDatum {
+        Some(WalletFunds { owner_pkh })
+      } else if data is SpendState {
+        owner_pkh,
+        last_spend_ms,
+        window_start_ms,
+        window_spend,
+        nonce,
+        frozen,
+      }: SentinelDatum {
+        Some(
+          SpendState {
+            owner_pkh,
+            last_spend_ms,
+            window_start_ms,
+            window_spend,
+            nonce,
+            frozen,
+          },
+        )
+      } else {
+        None
+      }
+    _ -> None
+  }
+}
+
+fn is_state(d: SentinelDatum) -> Bool {
+  when d is {
+    SpendState { .. } -> True
+    WalletFunds { .. } -> False
+  }
+}
+
+/// SpendState datums on inputs paying to `own_addr`.
+fn state_inputs(tx: Transaction, own_addr: Address) -> List<SentinelDatum> {
+  tx.inputs
+    |> list.filter(fn(i) { i.output.address == own_addr })
+    |> list.filter_map(fn(i) { as_sentinel_datum(i.output.datum) })
+    |> list.filter(is_state)
+}
+
+/// WalletFunds inputs paying to `own_addr` (full inputs, for value checks).
+fn funds_inputs_full(tx: Transaction, own_addr: Address) -> List<Input> {
+  tx.inputs
+    |> list.filter(fn(i) {
+      i.output.address == own_addr
+        && when as_sentinel_datum(i.output.datum) is {
+          Some(WalletFunds { .. }) -> True
+          _ -> False
+        }
+    })
+}
+
+/// WalletFunds outputs paying to `own_addr` (the wallet change output).
+fn funds_outputs(tx: Transaction, own_addr: Address) -> List<Output> {
+  tx.outputs
+    |> list.filter(fn(o) {
+      o.address == own_addr
+        && when as_sentinel_datum(o.datum) is {
+          Some(WalletFunds { .. }) -> True
+          _ -> False
+        }
+    })
+}
+
+/// SpendState inputs paying to `own_addr` (full inputs, for value checks).
+fn state_inputs_full(tx: Transaction, own_addr: Address) -> List<Input> {
+  tx.inputs
+    |> list.filter(fn(i) {
+      i.output.address == own_addr
+        && when as_sentinel_datum(i.output.datum) is {
+          Some(SpendState { .. }) -> True
+          _ -> False
+        }
+    })
+}
+
+/// SpendState outputs paying to `own_addr` (full outputs, for value checks).
+fn state_outputs_full(tx: Transaction, own_addr: Address) -> List<Output> {
+  tx.outputs
+    |> list.filter(fn(o) {
+      o.address == own_addr
+        && when as_sentinel_datum(o.datum) is {
+          Some(SpendState { .. }) -> True
+          _ -> False
+        }
+    })
+}
+
+/// SpendState datums on outputs paying to `own_addr`.
+fn state_outputs(tx: Transaction, own_addr: Address) -> List<SentinelDatum> {
+  tx.outputs
+    |> list.filter(fn(o) { o.address == own_addr })
+    |> list.filter_map(fn(o) { as_sentinel_datum(o.datum) })
+    |> list.filter(is_state)
+}
+
+// ---------------------------------------------------------------------------
+// Output inspection helpers
+// ---------------------------------------------------------------------------
+
+/// Outputs NOT paying back into this wallet.
+fn external_outputs(tx: Transaction, own_addr: Address) -> List<Output> {
+  tx.outputs |> list.filter(fn(o) { o.address != own_addr })
+}
+
+/// Outputs that count as wallet spend: everything not paying back into
+/// the wallet, EXCEPT outputs paying the agent's own verification key.
+/// The fee-paying agent always receives change from its own UTXOs, and
+/// that change is the agent's money returning — not wallet funds. It is
+/// safe to exclude it ONLY because the wallet-change conservation check
+/// (see `agent_spend_wallet` / `agent_spend_state`) pins every other
+/// lovelace of wallet value: any wallet funds diverted to the agent
+/// would shrink the wallet change output and fail conservation.
+/// (Found live on Preprod 2026-11-30: the first authorised spend was
+/// rejected because the agent's fee change was counted as a payment.)
+fn spend_outputs(
+  tx: Transaction,
+  own_addr: Address,
+  agent: VerificationKeyHash,
+) -> List<Output> {
+  tx.outputs
+    |> list.filter(fn(o) {
+      o.address != own_addr
+        && when o.address.payment_credential is {
+          VerificationKey(pkh) -> pkh != agent
+          Script(_) -> True
+        }
+    })
+}
+
+/// Lovelace paid to external outputs. This is the definition of
+/// "spend this tx", computed identically by both AgentSpend runs.
+fn external_spend(outputs: List<Output>) -> Int {
+  outputs |> list.foldl(0, fn(o, acc) { acc + lovelace_of(o.value) })
+}
+
+/// Every external output must pay to a `VerificationKey` credential in
+/// the allow-list. Script destinations are never allowed in v1.
+fn destinations_allowed(
+  outputs: List<Output>,
+  allowed: List<VerificationKeyHash>,
+) -> Bool {
+  list.all(
+    outputs,
+    fn(o) {
+      when o.address.payment_credential is {
+        VerificationKey(pkh) -> list.has(allowed, pkh)
+        Script(_) -> False
+      }
+    },
+  )
+}
+
+/// v1: no non-ADA assets may leave the wallet.
+fn outputs_ada_only(outputs: List<Output>) -> Bool {
+  list.all(outputs, fn(o) { is_zero(without_lovelace(o.value)) })
+}
+
+/// Finite lower bound of the validity range, in POSIX ms. Agent spends
+/// must carry a validity interval with a finite lower bound (the SDK
+/// always sets one); an unbounded lower bound fails.
+fn validity_lower_ms(tx: Transaction) -> Int {
+  expect Finite(lb) = tx.validity_range.lower_bound.bound_type
+  lb
+}
+
+// ---------------------------------------------------------------------------
+// AgentSpend — run on a WalletFunds input
+// ---------------------------------------------------------------------------
+
+fn agent_spend_wallet(
+  tx: Transaction,
+  own_addr: Address,
+  nft_policy: PolicyId,
+  nft_name: ByteArray,
+) -> Bool {
+  let policy = policy_from_refs(tx, nft_policy, nft_name)
+  let agent_ok = list.has(tx.extra_signatories, policy.agent_pkh)
+  // The whole validity range must lie before the agent expiry.
+  let expiry_ok = is_entirely_before(tx.validity_range, policy.agent_expiry_ms)
+  // The state UTXO must be consumed alongside the funds, and active.
+  let states = state_inputs(tx, own_addr)
+  expect [old_state] = states
+  expect SpendState { frozen: old_frozen, .. } = old_state
+  let state_active = !old_frozen
+  // The state continuation output must exist, with the nonce advanced.
+  // Its remaining fields are checked by the state-input run.
+  let state_outs = state_outputs(tx, own_addr)
+  expect [new_state] = state_outs
+  expect SpendState { nonce: old_nonce, .. } = old_state
+  expect SpendState { nonce: new_nonce, .. } = new_state
+  let nonce_ok = new_nonce == old_nonce + 1
+  // External outputs: destinations, ADA-only, per-tx cap. The agent's own
+  // fee change is NOT a payment (see `spend_outputs`).
+  let ext = spend_outputs(tx, own_addr, policy.agent_pkh)
+  let spend = external_spend(ext)
+  let dest_ok = destinations_allowed(ext, policy.allowed_destinations)
+  let ada_only = outputs_ada_only(ext)
+  let amount_ok = spend <= policy.max_tx_lovelace
+  // The agent can neither mint nor burn.
+  let mint_ok = is_zero(tx.mint)
+  // Wallet conservation: exactly one WalletFunds output, holding exactly
+  // the input funds minus this tx's spend. Without this, excluding the
+  // agent's change from `spend` would let the agent divert wallet funds
+  // to itself disguised as change.
+  // Non-ADA assets are conserved too: the change output must carry
+  // exactly the input's non-lovelace assets. Otherwise the agent could
+  // silently destroy (or strand) tokens that arrived at the wallet
+  // address, since lovelace-only conservation would still pass.
+  // (Found by adversarial review 2026-11-30: the SDK also built a
+  // lovelace-only change output, so both layers are fixed together.)
+  let fund_ins = funds_inputs_full(tx, own_addr)
+  expect [fund_in] = fund_ins
+  let fund_outs = funds_outputs(tx, own_addr)
+  expect [fund_out] = fund_outs
+  let conservation_ok =
+    lovelace_of(fund_out.value) == lovelace_of(fund_in.output.value) - spend
+  let assets_ok =
+    without_lovelace(fund_out.value) == without_lovelace(fund_in.output.value)
+  agent_ok && expiry_ok && state_active && nonce_ok && dest_ok && ada_only && amount_ok && mint_ok && conservation_ok && assets_ok
+}
+
+// ---------------------------------------------------------------------------
+// AgentSpend — run on a SpendState input (same tx, same redeemer)
+// ---------------------------------------------------------------------------
+
+fn agent_spend_state(
+  tx: Transaction,
+  own_addr: Address,
+  nft_policy: PolicyId,
+  nft_name: ByteArray,
+) -> Bool {
+  let policy = policy_from_refs(tx, nft_policy, nft_name)
+  let agent_ok = list.has(tx.extra_signatories, policy.agent_pkh)
+  let expiry_ok = is_entirely_before(tx.validity_range, policy.agent_expiry_ms)
+  let lb = validity_lower_ms(tx)
+  // Exactly one wallet-funds input must be spent in the same tx.
+  let fund_ins = funds_inputs_full(tx, own_addr)
+  expect [fund_in] = fund_ins
+  // Exactly one state input (this one) and exactly one state output.
+  let states = state_inputs(tx, own_addr)
+  expect [old_state] = states
+  expect  
+      SpendState {
+        owner_pkh: old_owner,
+        last_spend_ms: old_last,
+        window_start_ms: old_start,
+        window_spend: old_spend,
+        nonce: old_nonce,
+        frozen: old_frozen,
+      }
+    = old_state
+  let state_outs = state_outputs(tx, own_addr)
+  expect [new_state] = state_outs
+  expect  
+      SpendState {
+        owner_pkh: new_owner,
+        last_spend_ms: new_last,
+        window_start_ms: new_start,
+        window_spend: new_spend,
+        nonce: new_nonce,
+        frozen: new_frozen,
+      }
+    = new_state
+  // Spend this tx, computed identically to the wallet run: payments only,
+  // excluding the agent's own fee change (see `spend_outputs`).
+  let ext = spend_outputs(tx, own_addr, policy.agent_pkh)
+  let spend = external_spend(ext)
+  // Window rollover: when the validity lower bound has passed the end of
+  // the current window, the window restarts AT the lower bound and the
+  // cumulative spend resets to this tx's spend.
+  let rolled = lb >= old_start + policy.window_ms
+  let expected_start = if rolled {
+    lb
+  } else {
+    old_start
+  }
+  let expected_spend = if rolled {
+    spend
+  } else {
+    old_spend + spend
+  }
+  // Cooldown: skipped when the state has never been spent (`last == 0`).
+  let cooldown_ok = old_last == 0 || lb >= old_last + policy.cooldown_ms
+  let transition_ok = !old_frozen && !new_frozen && new_owner == old_owner && new_nonce == old_nonce + 1 && new_last == lb && new_start == expected_start && new_spend == expected_spend && new_spend <= policy.max_window_spending && cooldown_ok
+  // Wallet conservation (same as the wallet run) and state-UTXO value
+  // conservation: the state output holds exactly the input's lovelace.
+  // Non-ADA assets on the wallet change output are conserved too
+  // (see the wallet run — same griefing vector).
+  let fund_outs = funds_outputs(tx, own_addr)
+  expect [fund_out] = fund_outs
+  let conservation_ok =
+    lovelace_of(fund_out.value) == lovelace_of(fund_in.output.value) - spend
+  let assets_ok =
+    without_lovelace(fund_out.value) == without_lovelace(fund_in.output.value)
+  let state_ins = state_inputs_full(tx, own_addr)
+  expect [state_in] = state_ins
+  let state_outs_full = state_outputs_full(tx, own_addr)
+  expect [state_out] = state_outs_full
+  let state_value_ok =
+    lovelace_of(state_out.value) == lovelace_of(state_in.output.value)
+  agent_ok && expiry_ok && transition_ok && conservation_ok && assets_ok && state_value_ok
+}
+
+// ---------------------------------------------------------------------------
+// OwnerFreeze / OwnerUnfreeze — run on a SpendState input
+// ---------------------------------------------------------------------------
+
+fn admin_transition(
+  tx: Transaction,
+  own_addr: Address,
+  datum: Option<SentinelDatum>,
+  freeze: Bool,
+) -> Bool {
+  // Deliberately does NOT depend on the Policy UTXO: an emergency freeze
+  // must work even if the policy reference is unavailable. Owner
+  // authority comes from the state datum itself.
+  expect  
+      Some(SpendState {
+        owner_pkh,
+        last_spend_ms,
+        window_start_ms,
+        window_spend,
+        nonce,
+        frozen,
+      })
+    = datum
+  let owner_ok = list.has(tx.extra_signatories, owner_pkh)
+  // Freeze flips False -> True; unfreeze flips True -> False. A
+  // same-state "transition" is rejected.
+  let direction_ok = frozen != freeze
+  let outs = state_outputs(tx, own_addr)
+  expect [new_state] = outs
+  expect  
+      SpendState {
+        owner_pkh: new_owner,
+        last_spend_ms: new_last,
+        window_start_ms: new_start,
+        window_spend: new_spend,
+        nonce: new_nonce,
+        frozen: new_frozen,
+      }
+    = new_state
+  let fields_ok = new_owner == owner_pkh && new_last == last_spend_ms && new_start == window_start_ms && new_spend == window_spend && new_nonce == nonce + 1 && new_frozen == freeze
+  owner_ok && direction_ok && fields_ok && is_zero(tx.mint)
+}
+
+// ---------------------------------------------------------------------------
+// OwnerRecover — run on a WalletFunds input
+// ---------------------------------------------------------------------------
+
+fn owner_recover(
+  tx: Transaction,
+  own_addr: Address,
+  owner_pkh: VerificationKeyHash,
+) -> Bool {
+  // Recovery bypasses a frozen state — that is the point — and needs no
+  // policy reference. Every external output must pay the owner; change
+  // back to the wallet address is allowed. The stale state UTXO remains
+  // and is harmless (its nonce can only advance via a valid AgentSpend
+  // or admin transition).
+  let owner_ok = list.has(tx.extra_signatories, owner_pkh)
+  let ext = external_outputs(tx, own_addr)
+  let all_to_owner = list.all(
+    ext,
+    fn(o) {
+      when o.address.payment_credential is {
+        VerificationKey(pkh) -> pkh == owner_pkh
+        Script(_) -> False
+      }
+    },
+  )
+  owner_ok && all_to_owner && is_zero(tx.mint)
+}
+
+// ---------------------------------------------------------------------------
+// Tests
+//
+// Mock transactions are built from `transaction.placeholder` and the
+// handlers are called directly (`sentinel.spend(...)`), so these tests
+// cover on-chain validator logic only — not the off-chain builder or
+// real ledger submission.
+// ---------------------------------------------------------------------------
+

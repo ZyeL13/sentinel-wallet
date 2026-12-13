@@ -1,0 +1,9 @@
+{
+  "txHash": "453cc82b0bfb4e60d93b84537cc21be4218962282925cfac4b2cf63869bf671b",
+  "status": "confirmed",
+  "fetchTxInfo": "found (block 0937803f9ec21fd773695218bb919aba01a23c78e7785f9f8bd7390070355cbe)",
+  "confirmed": true,
+  "nonce": 1,
+  "windowSpend": "1000000",
+  "at": "2026-11-30T09:32:32.634Z"
+}

@@ -1,0 +1,106 @@
+[09:36:46] START {"selected":["W8"],"note":"RT-05 lifecycle stress, Preprod, disposable wallets"}
+[09:36:46] WALLET-START {"wallet":"W8"}
+Failed to fetch cost models, using default cost models. Error:  Error: Method not implemented.
+    at KoiosProvider.fetchCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/provider/dist/index.js:2145:11)
+    at file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:1915:26
+    at _CachedFetcher.cacheForEpoch (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:2025:20)
+    at _CachedFetcher.fetchCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:1912:17)
+    at MeshTxBuilder.readCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22767:37)
+    at MeshTxBuilder.buildBody (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22687:55)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async MeshTxBuilder.complete (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22646:62)
+    at async buildSetupTx (file:///home/hatch/workspace/sentinel-wallet/packages/sdk/dist/txbuild.js:368:59)
+    at async file:///home/hatch/workspace/sentinel-wallet/security/stress/rt05-lifecycle.mjs:293:15
+[09:37:03] CONFIRMED {"label":"W8 setup","hash":"deef6ace27f5c9780b15cab25628e531256ac8f60f2a6f750bd92c05d0827612","confirmMs":13213}
+[09:37:03] WALLET {"tag":"W8","sentinelAddress":"addr_test1wp06pva9em26fm9x95xv3dfkmscgf20nfjh4lnp67fl5cgqpa6zjl","policyId":"aa3814c259127634e6c357ae94a8ff5e4c35cb92b8c21b00b565553f","setupHash":"deef6ace27f5c9780b15cab25628e531256ac8f60f2a6f750bd92c05d0827612"}
+[09:37:08] CONFIRMED {"label":"W8 S11a fund 5000000","hash":"09e00f56c2b4e7810a4ea37d8673c3ff5556f972e53f4472a6b6c790a1720950","confirmMs":4158}
+Failed to fetch cost models, using default cost models. Error:  Error: Method not implemented.
+    at KoiosProvider.fetchCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/provider/dist/index.js:2145:11)
+    at file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:1915:26
+    at _CachedFetcher.cacheForEpoch (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:2025:20)
+    at _CachedFetcher.fetchCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:1912:17)
+    at MeshTxBuilder.readCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22767:37)
+    at MeshTxBuilder.buildBody (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22687:55)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async MeshTxBuilder.complete (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22646:62)
+    at async buildRecoverTx (file:///home/hatch/workspace/sentinel-wallet/packages/sdk/dist/txbuild.js:314:59)
+    at async Object.walletW8 [as W8] (file:///home/hatch/workspace/sentinel-wallet/security/stress/rt05-lifecycle.mjs:1081:23)
+Failed to fetch cost models, using default cost models. Error:  Error: Method not implemented.
+    at KoiosProvider.fetchCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/provider/dist/index.js:2145:11)
+    at file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:1915:26
+    at _CachedFetcher.cacheForEpoch (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:2025:20)
+    at _CachedFetcher.fetchCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:1912:17)
+    at MeshTxBuilder.readCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22767:37)
+    at MeshTxBuilder.buildBody (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22687:55)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async MeshTxBuilder.complete (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22646:62)
+    at async buildFreezeTx (file:///home/hatch/workspace/sentinel-wallet/packages/sdk/dist/txbuild.js:281:59)
+    at async file:///home/hatch/workspace/sentinel-wallet/security/stress/rt05-lifecycle.mjs:362:23
+[09:37:38] CONFIRMED {"label":"W8 S11a freeze-after-build","hash":"23ba773bdb10bd8b1f3105e37d845c256ac6b40a5f0f578bbcce434c10b5508e","confirmMs":26758}
+[09:37:42] RESULT {"scenario":"S11a","wallet":"W8","verdict":"PASS","detail":"recovery built pre-freeze submitted after freeze: 6f0a7893671104229df1e2f6cb04dd841510abc9bfd219c3f288f3fd7b9aede3, on-chain=true (recovery ignores state, as designed)"}
+Failed to fetch cost models, using default cost models. Error:  Error: Method not implemented.
+    at KoiosProvider.fetchCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/provider/dist/index.js:2145:11)
+    at file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:1915:26
+    at _CachedFetcher.cacheForEpoch (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:2025:20)
+    at _CachedFetcher.fetchCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:1912:17)
+    at MeshTxBuilder.readCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22767:37)
+    at MeshTxBuilder.buildBody (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22687:55)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async MeshTxBuilder.complete (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22646:62)
+    at async buildFreezeTx (file:///home/hatch/workspace/sentinel-wallet/packages/sdk/dist/txbuild.js:281:59)
+    at async file:///home/hatch/workspace/sentinel-wallet/security/stress/rt05-lifecycle.mjs:362:23
+[09:38:55] CONFIRMED {"label":"W8 S11a unfreeze","hash":"fd3e04626d9fafad9aa16b19539207ddec8f7116dd68b24a0dfae625b3672f14","confirmMs":71506}
+[09:39:12] CONFIRMED {"label":"W8 S11b fund 5000000","hash":"f47fbd85d470012739270f6b5b8bbb77c8111e9095cc34a83d77b1e9452dfd1a","confirmMs":16724}
+Failed to fetch cost models, using default cost models. Error:  Error: Method not implemented.
+    at KoiosProvider.fetchCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/provider/dist/index.js:2145:11)
+    at file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:1915:26
+    at _CachedFetcher.cacheForEpoch (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:2025:20)
+    at _CachedFetcher.fetchCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:1912:17)
+    at MeshTxBuilder.readCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22767:37)
+    at MeshTxBuilder.buildBody (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22687:55)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async MeshTxBuilder.complete (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22646:62)
+    at async buildRecoverTx (file:///home/hatch/workspace/sentinel-wallet/packages/sdk/dist/txbuild.js:314:59)
+    at async Object.walletW8 [as W8] (file:///home/hatch/workspace/sentinel-wallet/security/stress/rt05-lifecycle.mjs:1103:23)
+Failed to fetch cost models, using default cost models. Error:  Error: Method not implemented.
+    at KoiosProvider.fetchCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/provider/dist/index.js:2145:11)
+    at file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:1915:26
+    at _CachedFetcher.cacheForEpoch (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:2025:20)
+    at _CachedFetcher.fetchCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:1912:17)
+    at MeshTxBuilder.readCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22767:37)
+    at MeshTxBuilder.buildBody (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22687:55)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async MeshTxBuilder.complete (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22646:62)
+    at async buildAgentSpendTx (file:///home/hatch/workspace/sentinel-wallet/packages/sdk/dist/txbuild.js:242:59)
+    at async buildSpend (file:///home/hatch/workspace/sentinel-wallet/security/stress/rt05-lifecycle.mjs:331:21)
+[09:39:42] CONFIRMED {"label":"W8 S11b spend-before-stale-recover","hash":"cc1e9aa48bb0014be6f1e442123e60b98a2ce510e3ff7ffd41c5acd672b7da84","confirmMs":25944}
+[09:39:44] RESULT {"scenario":"S11b","wallet":"W8","verdict":"PASS","detail":"spend cc1e9aa48bb0014be6f1e442123e60b98a2ce510e3ff7ffd41c5acd672b7da84 consumed funds f47fbd85#0; stale recovery rejected at submit: {\"data\":{\"contents\":{\"contents\":{\"contents\":{\"era\":\"ShelleyBasedEraConway\",\"error\":[\"ConwayMempoolFailure \\\"All inputs are spent. Transaction has probably already been included\\\"\"],\"kind
+Failed to fetch cost models, using default cost models. Error:  Error: Method not implemented.
+    at KoiosProvider.fetchCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/provider/dist/index.js:2145:11)
+    at file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:1915:26
+    at _CachedFetcher.cacheForEpoch (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:2025:20)
+    at _CachedFetcher.fetchCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:1912:17)
+    at MeshTxBuilder.readCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22767:37)
+    at MeshTxBuilder.buildBody (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22687:55)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async MeshTxBuilder.complete (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22646:62)
+    at async buildRecoverTx (file:///home/hatch/workspace/sentinel-wallet/packages/sdk/dist/txbuild.js:314:59)
+    at async file:///home/hatch/workspace/sentinel-wallet/security/stress/rt05-lifecycle.mjs:376:42
+[09:40:24] CONFIRMED {"label":"W8 S11b cleanup recover","hash":"3cbd634ea1c84328542ea46e174314f3a7649dbd98017c212fbcb5f2e8cebb69","confirmMs":38410}
+[09:40:25] FINAL-STATE {"wallet":"W8","states":[{"ref":"cc1e9aa4#2","lovelace":"2000000","nonce":3,"frozen":false,"windowSpend":"1000000","lastSpendMs":1796031556000}],"funds":[],"odd":[],"policyExpiryMs":1796636206682}
+[09:40:25] WALLET-DONE {"wallet":"W8"}
+[09:40:25] SUMMARY {"results":[{"scenario":"S11a","wallet":"W8","verdict":"PASS","detail":"recovery built pre-freeze submitted after freeze: 6f0a7893671104229df1e2f6cb04dd841510abc9bfd219c3f288f3fd7b9aede3, on-chain=true (recovery ignores state, as designed)"},{"scenario":"S11b","wallet":"W8","verdict":"PASS","detail":"spend cc1e9aa48bb0014be6f1e442123e60b98a2ce510e3ff7ffd41c5acd672b7da84 consumed funds f47fbd85#0; 
+PASS  S11a         W8  recovery built pre-freeze submitted after freeze: 6f0a7893671104229df1e2f6cb04dd841510abc9bfd219c3f288f3fd7b9aede3, on-chain=true (recovery ignores state, as designed)
+PASS  S11b         W8  spend cc1e9aa48bb0014be6f1e442123e60b98a2ce510e3ff7ffd41c5acd672b7da84 consumed funds f47fbd85#0; stale recovery rejected at submit: {"data":{"contents":{"contents":{"contents":{"era":"ShelleyBasedEraConway","error":["ConwayMempoolFailure \"All inputs are spent. Transaction has probably already been included\""],"kind":"ShelleyTxValidationError"},"tag":"TxValidationErrorInCardanoMode"},"tag":"TxCmdTxSubmitValidationError"},"tag": on-chain=false; funds UTXOs now=1, state nonce=3
+ALL RT-05 SCENARIOS PASSED
+tx log: 9 submissions
+  confirmed        W8 setup deef6ace27f5c9780b15cab25628e531256ac8f60f2a6f750bd92c05d0827612 
+  confirmed        W8 S11a fund 5000000 09e00f56c2b4e7810a4ea37d8673c3ff5556f972e53f4472a6b6c790a1720950 
+  confirmed        W8 S11a freeze-after-build 23ba773bdb10bd8b1f3105e37d845c256ac6b40a5f0f578bbcce434c10b5508e 
+  submitted        W8 S11a stale-state recover (isolated) 6f0a7893671104229df1e2f6cb04dd841510abc9bfd219c3f288f3fd7b9aede3 
+  confirmed        W8 S11a unfreeze fd3e04626d9fafad9aa16b19539207ddec8f7116dd68b24a0dfae625b3672f14 
+  confirmed        W8 S11b fund 5000000 f47fbd85d470012739270f6b5b8bbb77c8111e9095cc34a83d77b1e9452dfd1a 
+  confirmed        W8 S11b spend-before-stale-recover cc1e9aa48bb0014be6f1e442123e60b98a2ce510e3ff7ffd41c5acd672b7da84 
+  submit-rejected  W8 S11b stale-funds recover  {"data":{"contents":{"contents":{"contents":{"era":"ShelleyBasedEraConway","error":["ConwayMempoolFailure \"All inputs are spent. Transaction has probably already been included\""],"kind":"ShelleyTxValidationError"},"tag":"TxValidationErrorInCardanoMode"},"tag":"TxCmdTxSubmitValidationError"},"tag":
+  confirmed        W8 S11b cleanup recover 3cbd634ea1c84328542ea46e174314f3a7649dbd98017c212fbcb5f2e8cebb69 
+EXIT=0

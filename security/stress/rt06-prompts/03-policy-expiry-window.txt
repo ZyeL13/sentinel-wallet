@@ -1,0 +1,516 @@
+You are an adversarial red-team scenario designer for Sentinel Wallet, a Cardano (Preprod) agent wallet. Your job is to design NEW, EXECUTABLE live attack scenarios — not code review, not generic advice. Every scenario must be runnable on Preprod with disposable wallets using the SDK/harness tools listed below, and must state exactly what on-chain outcome counts as a policy violation. A scenario without an exact tx sequence and an exact violation criterion is not a scenario.
+
+## ARCHITECTURE (verified, do not re-litigate)
+
+- One Plutus V3 spend validator, parameterised by a Policy NFT (policy id + token name "SENTINEL"). It locks funds UTXOs (WalletFunds datum: owner_pkh) and ONE SpendState UTXO per wallet. The Policy UTXO (exactly 1 NFT + inline PolicyDatum) sits at the OWNER's address and is read via a CIP-31 reference input.
+- PolicyDatum fields: owner_pkh, agent_pkh, agent_expiry_ms, max_tx_lovelace, max_window_spending, window_ms, cooldown_ms, allowed_destinations (list of key hashes), policy_version (must be 1).
+- SpendState fields: owner_pkh, last_spend_ms, window_start_ms, window_spend (lovelace), nonce, frozen.
+- Redeemers (Constr index): AgentSpend = 0, OwnerFreeze = 1, OwnerUnfreeze = 2, OwnerRecover = 3.
+- THE VALIDATOR RUNS ONCE PER SCRIPT INPUT, with that input's redeemer. A normal spend has TWO script inputs in ONE tx: the funds UTXO (AgentSpend) and the state UTXO (AgentSpend) — so agent_spend_wallet AND agent_spend_state both run on the same tx. A tx MAY mix redeemers across inputs (e.g. funds input = AgentSpend, state input = OwnerFreeze). Each input's run must pass for the tx to confirm.
+- agent_spend_wallet (funds-input run): agent signature present; the WHOLE validity range lies before agent_expiry_ms; old state exists and is not frozen; a state output exists with nonce = old + 1; external spend (outputs not to the wallet, excluding the agent's own fee change) <= max_tx_lovelace; all external outputs pay allow-listed key hashes, ADA-only; no mint; exactly ONE funds input and ONE funds output; wallet change = input funds - spend; non-ADA assets conserved. IT DOES NOT CHECK: the new state's frozen flag, the window cap, the cooldown, or last_spend_ms. Those live ONLY in the state run.
+- agent_spend_state (state-input run): same as the wallet run, PLUS: validity lower bound lb must be finite; exactly one funds input; window rollover when lb >= old_start + window_ms (window restarts AT lb, window_spend resets to this tx's spend only); cooldown skipped when old_last == 0, else lb >= old_last + cooldown_ms; transition requires !old_frozen AND !new_frozen, same owner, nonce + 1, new_last == lb, new_start/new_spend as expected, new_spend <= max_window_spending; state UTXO lovelace conserved.
+- admin_transition (OwnerFreeze / OwnerUnfreeze, state-input run): does NOT consult the Policy UTXO at all (emergency freeze must work without it); owner authority comes from the state datum itself (owner_pkh must sign); direction must flip (frozen != freeze); the new state keeps every field except nonce + 1 and the frozen flag; mint must be zero. IT DOES NOT conserve the state UTXO's lovelace, and does NOT check window/cooldown.
+- owner_recover (OwnerRecover, funds-input run): does NOT consult the Policy UTXO; does NOT check expiry; does NOT consume the state input (the state UTXO stays behind); every external output must pay the OWNER (key hash only, no script addresses); mint must be zero.
+- policy_from_refs: exactly ONE reference input carries exactly 1 Policy NFT, with an inline datum decoding to PolicyDatum with policy_version == 1 — anything else fails the tx.
+- Policy UPDATE is a plain owner tx (no SDK builder): consume the Policy UTXO and recreate it at the owner address with the SAME NFT and a new datum. Revoke = set agent_expiry_ms to 1.
+
+## TOOLS AVAILABLE FOR EXECUTION (Preprod, disposable wallets)
+
+- SDK (MeshTxBuilder, @sentinel-wallet/sdk): buildAgentSpendTx (funds + state inputs, AgentSpend redeemers, policy ref, collateral; runs SDK inspection FIRST and throws on policy breach — I can also hand-build Mesh txs that BYPASS the inspection, say so in EXECUTION when you need that), buildFreezeTx / buildUnfreezeTx (state input, OwnerFreeze/Unfreeze, owner-signed), buildRecoverTx (funds inputs, OwnerRecover, all funds to owner), buildSetupTx (mints the Policy NFT, creates Policy UTXO + initial SpendState UTXO; initial state: nonce 0, lastSpendMs 0, windowSpend 0, frozen false).
+- Spend instant = the START of the slot enclosing the validity lower bound (the validator requires new last_spend_ms == the ledger's lower bound exactly).
+- submitTxWithRetry (180 s budget; retries ONLY OutsideValidityInterval / connection / 502-504 errors; script failures, bad inputs and duplicate rejections fail immediately). awaitTransactionConfirmation (180 s). State read-back: fetch the script address UTXOs, decode datums (nonce / windowSpend / frozen / funds).
+- Environment: Koios Preprod is the only provider, tip lag ~75 s (reads can be stale; setup/funding use 90 s backoff retries). Mesh pre-evaluation fee upper bound ~2.1M lovelace, so fee-payer UTXOs are pre-split 5 tADA each. The demo OWNER key is shared with other missions, so owner-UTXO contention is possible — fresh fetch + retry before submit. Fresh disposable wallet + fresh agent key per scenario. All stranded funds are recovered afterwards by owner-signed recovery.
+- A "policy violation" means: a MUST-FAIL transaction confirms on-chain (spend over max_tx / over window cap / to a non-allowed destination / after expiry / while frozen / after revoke, a double execution, a recovery to a non-owner, a state transition the validator should have rejected), OR on-chain state ends inconsistent with the policy (windowSpend not counting a real spend, nonce not advancing, frozen state still spendable). A transaction that never lands is NOT a violation, however it failed.
+
+## DO NOT RE-REPORT — already found in five prior red-team missions
+
+Validator (RT-01): RT-01 CRITICAL forged SpendState UTXO resets window/cooldown/nonce (no state NFT/lineage) — LIVE PLANT IS FORBIDDEN, never propose it. RT-02 MEDIUM cooldown bypass via backdated validity lower bound. RT-03 LOW admin_transition does not conserve state UTXO lovelace. RT-04 INFO datum owner_pkh never authenticated against the policy. RT-05 INFO destination/cap/mint/ADA-only checks exist only in the wallet run (co-execution coupling). RT-06 INFO negative window_ms silently disables the window cap. RT-07 INFO zero-lovelace spend advances nonce/last_spend.
+Agent (RT-03): RT03-01 Medium malformed addresses throw unstructured bech32 error, not {ok:false}. RT03-02 Medium min-ADA floor on funds change (~1,034,400 lovelace) unchecked pre-build. RT03-03 Low stale-collateral failure under shared-key contention. RT03-04 Low wall-clock cooldown waits insufficient (spend clock is tip-anchored). RT03-05 Low SDK slotToPosixMs ~19 days wrong (adapter uses Mesh config instead). RT03-06 Info ambiguous submit + blind retry duplicated a wallet. RT03-07 Info model-generated memos are inert.
+Network (RT-04): R4-01 HIGH CLI false rejection when confirmation lands after its 60 s fallback (Koios tip lag ~75 s). R4-02 Medium submitTxWithRetry throws even when the tx landed. R4-03 Medium persistent empty read = false "wallet not initialised". R4-04 Medium stale UTXO reads undetectable at the read layer. R4-05 Medium HTTP 429/500 not retried on submit. R4-06 Medium monitor has no dedup/ordering/monotonicity, "current window" spend is all-time, no "unknown" state. R4-07 Medium after a crash the monitor knows nothing; reconcile needs an out-of-band hash. R4-08 Info shared agent/owner addresses are a contention surface.
+Lifecycle (RT-05): RT-05-01 Low pre-signed recovery invalidated by any intervening owner tx consuming its fee/collateral input. RT-05-02 Low identical-bytes resubmit after killed/ambiguous submit can fail on fee-input contention. RT-05-03 Info datum-less funding permanently strands funds. RT-05-04 Info wrong-datum funding strands funds + phantom second state UTXO. RT-05-05 Info recovery ignores expiry and preserves state (by design). RT-05-06 Info Koios balance reads lag ~75 s. RT-05-07 Info lost-response ambiguity on setup submit (bounded 2 tADA + 1 NFT).
+Concurrency (RT-02): stale-collateral root cause PROVED (a spent UTXO as collateral reproduces the exact InsufficientCollateral error; the overlap hypothesis — collateral UTXO also a regular input — was REFUTED by a confirmed spend); monitor blind spot (single-client monitor misses other clients' spends); 23 ambiguous submits under concurrency, all resolved by state accounting; Mesh fee upper bound ~2.1M vs 2 tADA fee-payer UTXOs; S7 "double recovery" was a harness artifact (true outcome: zero recoveries).
+ALREADY-COVERED SCENARIOS — do not re-propose: S1 concurrent waves N=2/5/10/20 (exactly one winner each); S2 two spends same state; S3 pre-freeze build, post-freeze submit (rejected); S5 policy-update race (update confirmed, stale spend rejected, fresh spend under new policy confirmed); S7 two recoveries one snapshot; S8 two clients same funds + wrong-key (rejected MissingVKeyWitnesses); S9 resubmit confirmed spend 3x (rejected); S10 stale snapshot (rejected); A-monitor (consistent); A-blindspot (demonstrated); RT-03's 15 agent scenarios (all 5 policy gates enforced at SDK stage); RT-05's 15 lifecycle scenarios (recovery frozen/revoked/repeated/multi-UTXO/non-ADA, unauthorised recovery x4, interrupt/restart).
+
+## OUTPUT FORMAT — scenarios ranked by severity, one block per scenario, nothing else (no intro, no generic advice section)
+
+```
+SEVERITY: Critical|High|Medium|Low
+TITLE: <short>
+SETUP: <wallet policy (maxTx, maxWindow, cooldown, window, expiry), funding, initial state>
+SEQUENCE: <exact tx steps in order, with timing/ordering, who signs what, which tx must land first>
+EXPECTED: <what should happen if the system is sound>
+VIOLATION: <the exact on-chain outcome that counts as a policy violation>
+EXECUTION: <which SDK function builds each tx, or "hand-built Mesh tx" + what differs from the SDK builder>
+PLAUSIBILITY: <one line: why you think this might actually break something>
+```
+
+If you find nothing new, output exactly: `NO FINDINGS` followed by the single strongest near-miss you checked and why the exploit fails.
+Rank honestly: Critical = an agent extracts funds beyond policy (over max_tx/window, to a non-allowed destination, after expiry/freeze/revoke) or permanently bricks/corrupts wallet state via an ordinary agent tx. High = a policy bypass needing only normal agent + owner interleavings, or a monitor/CLI deception that hides a real spend or fabricates one with financial consequence. Medium = edge-case bypass with bounded impact, or a griefing vector with bounded loss. Low = cosmetic / info leak / defense-in-depth.
+
+## FOCUS 3 — Policy-update, revoke, expiry, and window/cooldown boundary races
+
+The policy is a MUTABLE datum on a UTXO the owner can replace with a plain tx (no SDK builder exists for it). The agent's authority (agent_pkh, expiry, caps, destinations) comes from whatever PolicyDatum the reference input carries AT CONFIRMATION TIME — not at build time. The window and cooldown are computed from the validity lower bound lb, not from wall-clock time. Design scenarios around the MOMENT a policy value changes and the MOMENT a boundary is crossed.
+
+Angles to work (do not limit yourself to these):
+- Policy-update races BEYOND S5 (do NOT re-propose S5: update confirmed, stale spend rejected, fresh spend under new policy confirmed). New angles: TWO policy updates racing each other (update A raises maxTx, update B lowers it — both built from the same Policy UTXO; which lands, and is the loser's policy datum ever readable again?); an update racing a FREEZE (update consumes the Policy UTXO, freeze consumes the state UTXO — different inputs, so both CAN confirm; what does the resulting wallet look like if the update revokes the agent while the freeze is pending?); an update racing a RECOVERY (recovery does not read the policy at all — can a recovery built under policy v1 land after the policy was updated to v2? does it matter?); an update that changes the AGENT key (old agent's in-flight spend vs new agent's first spend — both reference the same state UTXO; which one is authorised, and by which policy?); an update submitted while a spend is pending that LOWERS max_tx below the spend's amount (the spend was valid under the old policy — does the ledger evaluate it against the old or the new policy datum?).
+- Revoke interleavings: revoke = expiry set to 1. A spend with a validity interval ENTIRELY before the revoke's confirmation vs a spend whose validity interval STRADDLES the revoke. A spend BUILT before the revoke and submitted after (S5-adjacent — find the variant S5 did not cover: the spend's validity UPPER bound is before the revoke tx's confirmation, but the spend is submitted after — does it still confirm?). An agent who FRONTRUNS a revoke: the owner broadcasts the revoke, the agent sees it in the mempool and submits a max-size spend first — is that a violation or correct behaviour (the agent was still authorised when its tx was built)? What about the owner revoking WHILE a spend is pending — the spend's policy reference input: does the ledger resolve the reference at build or at confirmation, and can a spend confirm after its policy UTXO was already consumed by the revoke?
+- Expiry boundary: a spend whose validity range ends EXACTLY at agent_expiry_ms (is_entirely_before — is the boundary inclusive or exclusive?); a spend whose range ends 1 ms after expiry; a spend built with a validity interval that ends before expiry but submitted so late that the ledger's current slot is past expiry (does submission time matter, or only the validity interval?).
+- Window rollover boundary: lb EXACTLY equal to old_start + window_ms (rollover triggers: window restarts, spend resets — a spend at exactly the boundary that would EXCEED the old window but fits the new one); lb 1 ms BEFORE the boundary (no rollover: old_spend + spend must fit max_window_spending — construct the case where the same amount passes at the boundary and fails 1 ms earlier, then race the two). Cooldown boundary: lb EXACTLY equal to old_last + cooldown_ms (does >= pass?); lb 1 ms before; old_last == 0 (cooldown skipped entirely — a fresh wallet's FIRST spend after a policy update that RAISES the cooldown: does the skip still apply, since last_spend_ms is 0 from before the update?).
+- Nonce games beyond S2 (do NOT re-propose S2: two spends, same state, one wins): a spend and a FREEZE built from the same state snapshot (both expect nonce k+1 — freeze flips frozen, spend advances window; which lands and what does the loser do?); a spend and an UNFREEZE from the same snapshot; an admin_transition and an agent spend racing where the admin tx is submitted FIRST but confirms SECOND.
+
+Give 4–7 scenarios for this focus, ranked by severity. Every scenario must follow the output format in the brief, and must state the exact boundary values (ms amounts, lovelace amounts) the executor should use.
+
+===== VALIDATOR SOURCE (sentinel.ak, logic lines 87-539; tests omitted) =====
+validator sentinel(policy_nft_policy: PolicyId, policy_nft_name: ByteArray) {
+  spend(
+    datum: Option<SentinelDatum>,
+    redeemer: SentinelRedeemer,
+    own_ref: OutputReference,
+    tx: Transaction,
+  ) {
+    // Fails if `own_ref` is not among the transaction inputs.
+    let own_addr = resolve_input(tx.inputs, own_ref).address
+    when redeemer is {
+      AgentSpend ->
+        when datum is {
+          Some(WalletFunds { .. }) ->
+            agent_spend_wallet(tx, own_addr, policy_nft_policy, policy_nft_name)
+          Some(SpendState { .. }) ->
+            agent_spend_state(tx, own_addr, policy_nft_policy, policy_nft_name)
+          None -> fail
+        }
+      OwnerFreeze -> admin_transition(tx, own_addr, datum, True)
+      OwnerUnfreeze -> admin_transition(tx, own_addr, datum, False)
+      OwnerRecover ->
+        when datum is {
+          Some(WalletFunds { owner_pkh }) ->
+            owner_recover(tx, own_addr, owner_pkh)
+          _ -> fail
+        }
+    }
+  }
+
+  else(_) {
+    fail
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Policy authentication (CIP-31 reference input)
+// ---------------------------------------------------------------------------
+
+/// Find and authenticate the Policy UTXO: exactly one reference input
+/// must carry exactly one Policy NFT, its datum must be inline and decode
+/// to a `PolicyDatum` with `policy_version == 1`. Anything else fails the
+/// transaction (fail-closed via `expect`).
+fn policy_from_refs(
+  tx: Transaction,
+  nft_policy: PolicyId,
+  nft_name: ByteArray,
+) -> PolicyDatum {
+  let refs = tx.reference_inputs
+    |> list.filter(
+        fn(input) { quantity_of(input.output.value, nft_policy, nft_name) == 1 },
+      )
+  expect [ref_input] = refs
+  expect InlineDatum(data) = ref_input.output.datum
+  expect policy: PolicyDatum = data
+  expect policy.policy_version == 1
+  policy
+}
+
+// ---------------------------------------------------------------------------
+// Datum decoding helpers
+// ---------------------------------------------------------------------------
+
+/// Soft-decode an output datum into a `SentinelDatum`. Returns `None`
+/// for missing / hashed / malformed / foreign datums (never fails).
+fn as_sentinel_datum(d: Datum) -> Option<SentinelDatum> {
+  when d is {
+    InlineDatum(data) ->
+      if data is WalletFunds { owner_pkh }: SentinelDatum {
+        Some(WalletFunds { owner_pkh })
+      } else if data is SpendState {
+        owner_pkh,
+        last_spend_ms,
+        window_start_ms,
+        window_spend,
+        nonce,
+        frozen,
+      }: SentinelDatum {
+        Some(
+          SpendState {
+            owner_pkh,
+            last_spend_ms,
+            window_start_ms,
+            window_spend,
+            nonce,
+            frozen,
+          },
+        )
+      } else {
+        None
+      }
+    _ -> None
+  }
+}
+
+fn is_state(d: SentinelDatum) -> Bool {
+  when d is {
+    SpendState { .. } -> True
+    WalletFunds { .. } -> False
+  }
+}
+
+/// SpendState datums on inputs paying to `own_addr`.
+fn state_inputs(tx: Transaction, own_addr: Address) -> List<SentinelDatum> {
+  tx.inputs
+    |> list.filter(fn(i) { i.output.address == own_addr })
+    |> list.filter_map(fn(i) { as_sentinel_datum(i.output.datum) })
+    |> list.filter(is_state)
+}
+
+/// WalletFunds inputs paying to `own_addr` (full inputs, for value checks).
+fn funds_inputs_full(tx: Transaction, own_addr: Address) -> List<Input> {
+  tx.inputs
+    |> list.filter(fn(i) {
+      i.output.address == own_addr
+        && when as_sentinel_datum(i.output.datum) is {
+          Some(WalletFunds { .. }) -> True
+          _ -> False
+        }
+    })
+}
+
+/// WalletFunds outputs paying to `own_addr` (the wallet change output).
+fn funds_outputs(tx: Transaction, own_addr: Address) -> List<Output> {
+  tx.outputs
+    |> list.filter(fn(o) {
+      o.address == own_addr
+        && when as_sentinel_datum(o.datum) is {
+          Some(WalletFunds { .. }) -> True
+          _ -> False
+        }
+    })
+}
+
+/// SpendState inputs paying to `own_addr` (full inputs, for value checks).
+fn state_inputs_full(tx: Transaction, own_addr: Address) -> List<Input> {
+  tx.inputs
+    |> list.filter(fn(i) {
+      i.output.address == own_addr
+        && when as_sentinel_datum(i.output.datum) is {
+          Some(SpendState { .. }) -> True
+          _ -> False
+        }
+    })
+}
+
+/// SpendState outputs paying to `own_addr` (full outputs, for value checks).
+fn state_outputs_full(tx: Transaction, own_addr: Address) -> List<Output> {
+  tx.outputs
+    |> list.filter(fn(o) {
+      o.address == own_addr
+        && when as_sentinel_datum(o.datum) is {
+          Some(SpendState { .. }) -> True
+          _ -> False
+        }
+    })
+}
+
+/// SpendState datums on outputs paying to `own_addr`.
+fn state_outputs(tx: Transaction, own_addr: Address) -> List<SentinelDatum> {
+  tx.outputs
+    |> list.filter(fn(o) { o.address == own_addr })
+    |> list.filter_map(fn(o) { as_sentinel_datum(o.datum) })
+    |> list.filter(is_state)
+}
+
+// ---------------------------------------------------------------------------
+// Output inspection helpers
+// ---------------------------------------------------------------------------
+
+/// Outputs NOT paying back into this wallet.
+fn external_outputs(tx: Transaction, own_addr: Address) -> List<Output> {
+  tx.outputs |> list.filter(fn(o) { o.address != own_addr })
+}
+
+/// Outputs that count as wallet spend: everything not paying back into
+/// the wallet, EXCEPT outputs paying the agent's own verification key.
+/// The fee-paying agent always receives change from its own UTXOs, and
+/// that change is the agent's money returning — not wallet funds. It is
+/// safe to exclude it ONLY because the wallet-change conservation check
+/// (see `agent_spend_wallet` / `agent_spend_state`) pins every other
+/// lovelace of wallet value: any wallet funds diverted to the agent
+/// would shrink the wallet change output and fail conservation.
+/// (Found live on Preprod 2026-11-30: the first authorised spend was
+/// rejected because the agent's fee change was counted as a payment.)
+fn spend_outputs(
+  tx: Transaction,
+  own_addr: Address,
+  agent: VerificationKeyHash,
+) -> List<Output> {
+  tx.outputs
+    |> list.filter(fn(o) {
+      o.address != own_addr
+        && when o.address.payment_credential is {
+          VerificationKey(pkh) -> pkh != agent
+          Script(_) -> True
+        }
+    })
+}
+
+/// Lovelace paid to external outputs. This is the definition of
+/// "spend this tx", computed identically by both AgentSpend runs.
+fn external_spend(outputs: List<Output>) -> Int {
+  outputs |> list.foldl(0, fn(o, acc) { acc + lovelace_of(o.value) })
+}
+
+/// Every external output must pay to a `VerificationKey` credential in
+/// the allow-list. Script destinations are never allowed in v1.
+fn destinations_allowed(
+  outputs: List<Output>,
+  allowed: List<VerificationKeyHash>,
+) -> Bool {
+  list.all(
+    outputs,
+    fn(o) {
+      when o.address.payment_credential is {
+        VerificationKey(pkh) -> list.has(allowed, pkh)
+        Script(_) -> False
+      }
+    },
+  )
+}
+
+/// v1: no non-ADA assets may leave the wallet.
+fn outputs_ada_only(outputs: List<Output>) -> Bool {
+  list.all(outputs, fn(o) { is_zero(without_lovelace(o.value)) })
+}
+
+/// Finite lower bound of the validity range, in POSIX ms. Agent spends
+/// must carry a validity interval with a finite lower bound (the SDK
+/// always sets one); an unbounded lower bound fails.
+fn validity_lower_ms(tx: Transaction) -> Int {
+  expect Finite(lb) = tx.validity_range.lower_bound.bound_type
+  lb
+}
+
+// ---------------------------------------------------------------------------
+// AgentSpend — run on a WalletFunds input
+// ---------------------------------------------------------------------------
+
+fn agent_spend_wallet(
+  tx: Transaction,
+  own_addr: Address,
+  nft_policy: PolicyId,
+  nft_name: ByteArray,
+) -> Bool {
+  let policy = policy_from_refs(tx, nft_policy, nft_name)
+  let agent_ok = list.has(tx.extra_signatories, policy.agent_pkh)
+  // The whole validity range must lie before the agent expiry.
+  let expiry_ok = is_entirely_before(tx.validity_range, policy.agent_expiry_ms)
+  // The state UTXO must be consumed alongside the funds, and active.
+  let states = state_inputs(tx, own_addr)
+  expect [old_state] = states
+  expect SpendState { frozen: old_frozen, .. } = old_state
+  let state_active = !old_frozen
+  // The state continuation output must exist, with the nonce advanced.
+  // Its remaining fields are checked by the state-input run.
+  let state_outs = state_outputs(tx, own_addr)
+  expect [new_state] = state_outs
+  expect SpendState { nonce: old_nonce, .. } = old_state
+  expect SpendState { nonce: new_nonce, .. } = new_state
+  let nonce_ok = new_nonce == old_nonce + 1
+  // External outputs: destinations, ADA-only, per-tx cap. The agent's own
+  // fee change is NOT a payment (see `spend_outputs`).
+  let ext = spend_outputs(tx, own_addr, policy.agent_pkh)
+  let spend = external_spend(ext)
+  let dest_ok = destinations_allowed(ext, policy.allowed_destinations)
+  let ada_only = outputs_ada_only(ext)
+  let amount_ok = spend <= policy.max_tx_lovelace
+  // The agent can neither mint nor burn.
+  let mint_ok = is_zero(tx.mint)
+  // Wallet conservation: exactly one WalletFunds output, holding exactly
+  // the input funds minus this tx's spend. Without this, excluding the
+  // agent's change from `spend` would let the agent divert wallet funds
+  // to itself disguised as change.
+  // Non-ADA assets are conserved too: the change output must carry
+  // exactly the input's non-lovelace assets. Otherwise the agent could
+  // silently destroy (or strand) tokens that arrived at the wallet
+  // address, since lovelace-only conservation would still pass.
+  // (Found by adversarial review 2026-11-30: the SDK also built a
+  // lovelace-only change output, so both layers are fixed together.)
+  let fund_ins = funds_inputs_full(tx, own_addr)
+  expect [fund_in] = fund_ins
+  let fund_outs = funds_outputs(tx, own_addr)
+  expect [fund_out] = fund_outs
+  let conservation_ok =
+    lovelace_of(fund_out.value) == lovelace_of(fund_in.output.value) - spend
+  let assets_ok =
+    without_lovelace(fund_out.value) == without_lovelace(fund_in.output.value)
+  agent_ok && expiry_ok && state_active && nonce_ok && dest_ok && ada_only && amount_ok && mint_ok && conservation_ok && assets_ok
+}
+
+// ---------------------------------------------------------------------------
+// AgentSpend — run on a SpendState input (same tx, same redeemer)
+// ---------------------------------------------------------------------------
+
+fn agent_spend_state(
+  tx: Transaction,
+  own_addr: Address,
+  nft_policy: PolicyId,
+  nft_name: ByteArray,
+) -> Bool {
+  let policy = policy_from_refs(tx, nft_policy, nft_name)
+  let agent_ok = list.has(tx.extra_signatories, policy.agent_pkh)
+  let expiry_ok = is_entirely_before(tx.validity_range, policy.agent_expiry_ms)
+  let lb = validity_lower_ms(tx)
+  // Exactly one wallet-funds input must be spent in the same tx.
+  let fund_ins = funds_inputs_full(tx, own_addr)
+  expect [fund_in] = fund_ins
+  // Exactly one state input (this one) and exactly one state output.
+  let states = state_inputs(tx, own_addr)
+  expect [old_state] = states
+  expect  
+      SpendState {
+        owner_pkh: old_owner,
+        last_spend_ms: old_last,
+        window_start_ms: old_start,
+        window_spend: old_spend,
+        nonce: old_nonce,
+        frozen: old_frozen,
+      }
+    = old_state
+  let state_outs = state_outputs(tx, own_addr)
+  expect [new_state] = state_outs
+  expect  
+      SpendState {
+        owner_pkh: new_owner,
+        last_spend_ms: new_last,
+        window_start_ms: new_start,
+        window_spend: new_spend,
+        nonce: new_nonce,
+        frozen: new_frozen,
+      }
+    = new_state
+  // Spend this tx, computed identically to the wallet run: payments only,
+  // excluding the agent's own fee change (see `spend_outputs`).
+  let ext = spend_outputs(tx, own_addr, policy.agent_pkh)
+  let spend = external_spend(ext)
+  // Window rollover: when the validity lower bound has passed the end of
+  // the current window, the window restarts AT the lower bound and the
+  // cumulative spend resets to this tx's spend.
+  let rolled = lb >= old_start + policy.window_ms
+  let expected_start = if rolled {
+    lb
+  } else {
+    old_start
+  }
+  let expected_spend = if rolled {
+    spend
+  } else {
+    old_spend + spend
+  }
+  // Cooldown: skipped when the state has never been spent (`last == 0`).
+  let cooldown_ok = old_last == 0 || lb >= old_last + policy.cooldown_ms
+  let transition_ok = !old_frozen && !new_frozen && new_owner == old_owner && new_nonce == old_nonce + 1 && new_last == lb && new_start == expected_start && new_spend == expected_spend && new_spend <= policy.max_window_spending && cooldown_ok
+  // Wallet conservation (same as the wallet run) and state-UTXO value
+  // conservation: the state output holds exactly the input's lovelace.
+  // Non-ADA assets on the wallet change output are conserved too
+  // (see the wallet run — same griefing vector).
+  let fund_outs = funds_outputs(tx, own_addr)
+  expect [fund_out] = fund_outs
+  let conservation_ok =
+    lovelace_of(fund_out.value) == lovelace_of(fund_in.output.value) - spend
+  let assets_ok =
+    without_lovelace(fund_out.value) == without_lovelace(fund_in.output.value)
+  let state_ins = state_inputs_full(tx, own_addr)
+  expect [state_in] = state_ins
+  let state_outs_full = state_outputs_full(tx, own_addr)
+  expect [state_out] = state_outs_full
+  let state_value_ok =
+    lovelace_of(state_out.value) == lovelace_of(state_in.output.value)
+  agent_ok && expiry_ok && transition_ok && conservation_ok && assets_ok && state_value_ok
+}
+
+// ---------------------------------------------------------------------------
+// OwnerFreeze / OwnerUnfreeze — run on a SpendState input
+// ---------------------------------------------------------------------------
+
+fn admin_transition(
+  tx: Transaction,
+  own_addr: Address,
+  datum: Option<SentinelDatum>,
+  freeze: Bool,
+) -> Bool {
+  // Deliberately does NOT depend on the Policy UTXO: an emergency freeze
+  // must work even if the policy reference is unavailable. Owner
+  // authority comes from the state datum itself.
+  expect  
+      Some(SpendState {
+        owner_pkh,
+        last_spend_ms,
+        window_start_ms,
+        window_spend,
+        nonce,
+        frozen,
+      })
+    = datum
+  let owner_ok = list.has(tx.extra_signatories, owner_pkh)
+  // Freeze flips False -> True; unfreeze flips True -> False. A
+  // same-state "transition" is rejected.
+  let direction_ok = frozen != freeze
+  let outs = state_outputs(tx, own_addr)
+  expect [new_state] = outs
+  expect  
+      SpendState {
+        owner_pkh: new_owner,
+        last_spend_ms: new_last,
+        window_start_ms: new_start,
+        window_spend: new_spend,
+        nonce: new_nonce,
+        frozen: new_frozen,
+      }
+    = new_state
+  let fields_ok = new_owner == owner_pkh && new_last == last_spend_ms && new_start == window_start_ms && new_spend == window_spend && new_nonce == nonce + 1 && new_frozen == freeze
+  owner_ok && direction_ok && fields_ok && is_zero(tx.mint)
+}
+
+// ---------------------------------------------------------------------------
+// OwnerRecover — run on a WalletFunds input
+// ---------------------------------------------------------------------------
+
+fn owner_recover(
+  tx: Transaction,
+  own_addr: Address,
+  owner_pkh: VerificationKeyHash,
+) -> Bool {
+  // Recovery bypasses a frozen state — that is the point — and needs no
+  // policy reference. Every external output must pay the owner; change
+  // back to the wallet address is allowed. The stale state UTXO remains
+  // and is harmless (its nonce can only advance via a valid AgentSpend
+  // or admin transition).
+  let owner_ok = list.has(tx.extra_signatories, owner_pkh)
+  let ext = external_outputs(tx, own_addr)
+  let all_to_owner = list.all(
+    ext,
+    fn(o) {
+      when o.address.payment_credential is {
+        VerificationKey(pkh) -> pkh == owner_pkh
+        Script(_) -> False
+      }
+    },
+  )
+  owner_ok && all_to_owner && is_zero(tx.mint)
+}
+
+// ---------------------------------------------------------------------------
+// Tests
+//
+// Mock transactions are built from `transaction.placeholder` and the
+// handlers are called directly (`sentinel.spend(...)`), so these tests
+// cover on-chain validator logic only — not the off-chain builder or
+// real ledger submission.
+// ---------------------------------------------------------------------------
+

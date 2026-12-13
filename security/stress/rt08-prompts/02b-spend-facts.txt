@@ -1,0 +1,22 @@
+You are a careful code reviewer reading Aiken (PlutusV3) smart contract code. Your job is to describe exactly what the code requires — not style, not generic best practice. REVIEW ONLY — do not modify any file.
+
+Working directory is the repo root of the Sentinel Wallet. Read the code with your file tools.
+
+SCOPE (hard rule): read ONLY files under /home/hatch/workspace/sentinel-wallet/ — contracts/, packages/, security/stress/, examples/. Never read, glob, grep, or search outside that directory. Do not look for AGENTS.md, README files outside the repo, or any file above the repo root. If a tool call is rejected for permissions, skip that call and continue — do not stop.
+
+YOUR TASK (factual code reading only — no speculation about consequences, no severity ratings, no recommendations):
+Read contracts/validators/sentinel.ak in full, focusing on agent_spend_wallet and agent_spend_state and every helper they call. Also read security/stress/stress_tests.ak for how the mock transactions are built.
+
+Produce a precise, line-cited inventory:
+1. SpendState datum fields: list every field of the SpendState datum type. For agent_spend_state, for EACH field, state the exact requirement relating the input datum's value to the output datum's value (equality, +1, comparison against a policy value, or unconstrained). Quote file:line for each requirement.
+2. Window and cooldown arithmetic: quote the exact expressions that compute the expected window start, expected window spend, the rollover condition, and the cooldown condition. State which value is used as "now" (which field/expression) and whether each comparison is strict (>) or non-strict (>=). Quote file:line.
+3. The spend amount: quote the exact expressions that compute the amount from the transaction outputs, and the exact range check applied to it. Quote file:line.
+4. Outputs: for agent_spend_wallet and agent_spend_state separately, list every requirement on the transaction's outputs — which outputs are selected by which helper, what each helper requires of them (address, datum, value), and what is NOT required of them. Quote file:line.
+5. Funds and state value: quote the exact conservation expressions for the funds continuation output and for the state continuation output, and state for each whether it compares lovelace only or the full value (lovelace + all other assets). Quote file:line.
+6. Input counts: quote every exact-count requirement on inputs (funds inputs, state inputs) in both spend functions, and state what happens (which expression fails) if there are zero or two matching inputs. Quote file:line.
+7. Policy reference: quote how policy_from_refs selects the policy datum from the reference inputs, and what happens with zero, two, or a mismatched reference input. Quote file:line.
+8. Redeemer handling: quote how state_input_redeemer finds the state input's redeemer in tx.redeemers, and what happens when no matching entry exists or the entry's data does not decode. Quote file:line.
+9. Mint: quote every mint-related requirement in both spend functions. Quote file:line.
+10. For each item above where a field or value is UNCONSTRAINED (the code never compares it), say so explicitly in one line with the field name and the function name.
+
+OUTPUT FORMAT: plain text, numbered sections matching the 10 items above. Each claim must carry a file:line citation and a short exact code quote. Do not add severity ratings, do not describe how anyone might use a gap, do not suggest fixes. If a requirement does not exist, write "UNCONSTRAINED: <field> in <function>" with the citation of the function that omits it.

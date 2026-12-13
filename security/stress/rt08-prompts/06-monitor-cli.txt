@@ -1,0 +1,63 @@
+You are a careful code reviewer auditing TypeScript monitor / CLI / agent-tool code. Your job is to find logic errors — not style, not generic best practice. REVIEW ONLY — do not modify any file, do not run any fix, do not submit any transaction.
+
+Working directory is the repo root of the Sentinel Wallet (Cardano DevX hackathon entry, Aiken PlutusV3 validators + TypeScript Mesh SDK). Read the code with your file tools.
+SCOPE (hard rule): read ONLY files under /home/hatch/workspace/sentinel-wallet/ — contracts/, packages/, security/stress/, examples/. Never read, glob, grep, or search outside that directory. Do not look for AGENTS.md, README files outside the repo, or any file above the repo root. If a tool call is rejected for permissions, skip that call and continue the review with the files you can read — do not stop.
+
+
+YOUR AREA (go deep, not broad): MONITOR / CLI TRUST — cross-cutting, NEW ANGLES ONLY.
+Read in full:
+- packages/monitor/src/index.ts — the SentinelMonitor (record/snapshot, window accounting, frozen state)
+- packages/cli/src/cli.ts — the CLI commands and their success/failure reporting
+- packages/sdk/src/*.ts — the read/inspect helpers the monitor and CLI rely on (inspectAgentSpend, state/policy reading, submitTxWithRetry, the Koios provider fetcher)
+- packages/agent-langchain/src/* (if present) — the LangChain agent tool that turns model decisions into spends
+- security/stress/06-luna-live-report.md — the M1/M3/M4 findings (so you do NOT re-report them)
+- security/stress/04-network-report.md — the R4 findings (so you do NOT re-report them)
+
+Context: the monitor is submission-driven only (record() is its sole input; it does NOT read the chain). The fix (HEAD 42b0ccc + 7 uncommitted files; new spend hash ff2b71e1949c66dc1d51ab8bb32d67bb281c3f9e5be8d41ee0215712) added the State NFT and the redeemer lock; it did NOT change the monitor or the CLI reporting.
+
+YOUR JOB: find NEW logic errors in the monitor, the CLI, and the agent tool — places where the off-chain view can diverge from the chain in a way that causes a WRONG DECISION (a spend that should be blocked, a freeze that should happen but doesn't, money moved twice, or a false sense of safety). You must NOT re-report the known findings listed below; find genuinely new angles. Specific directions (not exhaustive — follow the code wherever it leads):
+- Monitor state machine: enumerate the monitor's state transitions (record() events) and the invariants snapshot() claims. Is there an event sequence that makes the monitor's nonce/windowSpend/frozen diverge from the chain WITHOUT any of the known M1/M3/M4 shapes? E.g. what happens on events the monitor has never seen (unknown event types — ignored? crash?); what happens when the same event is recorded twice with different payloads; what happens when events arrive out of order (a confirmation for nonce 3 recorded before nonce 2); what happens when a spend is recorded as confirmed but the tx is later rolled back (chain reorg — does the monitor have ANY rollback handling)? Does the monitor distinguish "spend submitted" from "spend confirmed" — and can a submitted-but-never-confirmed spend permanently poison the window accounting?
+- Window accounting: the monitor's "current window" spend — RT-04 R4-06 already notes it is all-time, not windowed (do NOT re-report). NEW angles only: does the monitor's window reset logic (if any) match the VALIDATOR's window_start_ms logic exactly? If the monitor and the validator disagree about when a window starts/ends, what is the concrete bad decision (e.g. the monitor says "window has room" when the validator will reject, or "window is full" when a spend is actually allowed — the latter is a liveness issue, the former is a false-allow)? Trace the exact arithmetic on both sides and quote both.
+- Frozen/policy state: how does the monitor learn that the wallet is frozen, or that the policy changed (max_tx lowered, expiry revoked)? Is there ANY path that updates the monitor's policyVersion / frozen flag other than a record() call from the same process that submitted the tx? If the owner freezes the wallet from a DIFFERENT machine/process, does this monitor ever find out — and what does the agent do in the meantime (does it keep spending against a frozen wallet, and what does each failed spend cost)? Is there a staleness bound (a "this snapshot is X minutes old" signal) or does the monitor present stale state as current?
+- CLI reporting: for each CLI command (setup, spend, freeze, recover, policy-update, status/inspect), what EXACTLY does it print on success, and what on each failure mode? Find a case where the CLI prints something the operator would reasonably read as success while the chain state says otherwise (or vice versa) — quote the exact print/log lines. Check exit codes: does the CLI exit 0 on any failure path? Does any command swallow an exception and continue?
+- Agent tool (LangChain): trace how the model-provided parameters (destination, amount, memo) flow into buildAgentSpendTx. Is there ANY parameter the model controls that the SDK does not re-validate against policy before building (amount vs max_tx? destination vs allow-list? memo content smuggled into a datum field?)? What happens when the model provides an amount that exceeds the window but not max_tx — which layer rejects it, and with what error does the model see (can the model distinguish "policy forbids this" from "try again later")? Is there a path where the tool returns success to the model while the spend did not land?
+- inspectAgentSpend: this is the off-chain pre-check that is STRICTER than the validator in one known way (RT-01/RT-04: it authenticates owner_pkh, the validator does not — do NOT re-report). NEW angles: is there a check inspectAgentSpend performs that the validator does NOT, which makes it REJECT honest spends (false positives — liveness)? Or a check it OMITS that the validator enforces, so it approves spends that will fail on-chain (wasted fees, confusing errors)? Compare the two checklists field by field and list every divergence with its consequence.
+- Cross-wallet confusion: the monitor/CLI/SDK hold policy ids, script addresses, state UTXOs. Can two wallets (same owner, different policies) be confused — e.g. the monitor records a spend against wallet A while the tx actually spent from wallet B? What identifies a wallet in each layer (policy id? script address? state UTXO ref?) and is that identifier checked on every input, or assumed?
+
+TRUST MODEL (verified, do not re-litigate): the operator and the agent rely on the monitor/CLI to decide whether to spend, freeze, or trust a confirmation. A divergence that causes a spend against policy, a double payment, a missed freeze, or a false "all clear" is a finding. Severity: a divergence that can cause money movement against policy = High; a divergence that causes a wrong freeze/no-freeze decision = Medium-High; stale/misleading reporting with no money impact = Low-Medium.
+
+DO NOT RE-REPORT (already known — only report a genuinely NEW angle or NEW evidence):
+- RT06-02/M1 (MEDIUM): monitor recorded a real 6M spend as 0; cap raised on it.
+- RT06-03/M3 (MEDIUM): ambiguous submit + blind second client = duplicate 4M payment.
+- RT06-04/M4 (MEDIUM): fabricated spend_confirmed (fake hash) accepted; owner declined to freeze; real 5M confirmed.
+- R4-01 HIGH: CLI false rejection when confirmation lands after 60s fallback.
+- R4-02 MEDIUM: submitTxWithRetry throws even when the tx landed.
+- R4-03 MEDIUM: empty read = "wallet not initialised".
+- R4-04 MEDIUM: stale UTXO reads undetectable at read layer.
+- R4-05 MEDIUM: 429/500 not retried on submit.
+- R4-06 MEDIUM: monitor has no dedup/ordering/monotonicity; "current window" spend is actually all-time; no "unknown" state.
+- R4-07 MEDIUM (live): after a crash the monitor knows nothing about the confirmed tx.
+- R4-08 INFO (live): shared agent/owner addresses are a contention surface.
+- RT-01 CRITICAL (fixed + live-validated): forged SpendState without NFT. FIXED by the State NFT.
+- RT06-01 HIGH (fixed + live-validated): mixed redeemer bypass. FIXED by redeemer lock + no_funds_spent.
+- RT-01/RT-02 MEDIUM (known, open): cooldown bypass via backdated validity lower bound.
+- RT-01/RT-03 LOW (fixed): admin_transition lovelace conservation — now full-value conservation.
+- RT-01/RT-04 INFO: datum owner_pkh never authenticated against policy.
+- RT-01/RT-05 INFO: destination/cap/mint/ADA-only checks only in the wallet run.
+- RT-01/RT-06 INFO: negative window_ms silently disables the window cap (owner-writable only).
+- RT-01/RT-07 INFO (fixed): zero-lovelace spend advances nonce — now spend > 0.
+- RT-02 concurrency: every race resolves to exactly one winner on-chain; stale-UTXO collateral failures are infra, not validator.
+- RT-03 agent (RT03-01..07): malformed-address unstructured errors, min-ADA floor unchecked pre-build, stale collateral, wall-clock vs tip-anchored cooldown, slotToPosixMs ~19d wrong, ambiguous-submit duplicate wallets, inert memos.
+- RT-05 lifecycle (RT-05-01..07): pre-signed recovery invalidation, identical-bytes resubmit contention, datum-less funding strands funds, wrong-datum funding strands + phantom state, recovery ignores expiry by design, Koios ~75s lag, lost-response ambiguity.
+
+OUTPUT FORMAT (plain text, be exhaustive — detail is the point):
+For EACH finding:
+- Title + severity (Critical/High/Medium/Low/Info) + one-line severity justification.
+- Exact location: file:line (and function name).
+- The exact code: quote the relevant lines (event handling, arithmetic, print/exit-code lines).
+- Reproduction sketch: concrete event/tx sequence and the concrete wrong decision it causes (amounts where possible).
+- Preconditions: what must happen (crash, second client, owner action elsewhere, reorg, etc.).
+- Status: HYPOTHESIS (needs mock/live confirmation — say which) or PROVEN BY CODE READING (quote the lines that prove it).
+- If you checked an angle and it HOLDS, say so in one line under "Defences that held" (with the file:line that makes it hold).
+Do NOT inflate severity. Do NOT report a finding without a concrete sketch. If you find nothing new, say so explicitly and list the angles you traced.
+Write your report in neutral code-review language: use 'reproduction sketch', 'logic error', 'incorrect state'.

@@ -1,0 +1,96 @@
+RED TEAM 06 Luna live scenarios — 2026-11-30T12:36:17.169Z
+[2026-11-30T12:36:17.249Z] run agent (fresh key, in-memory only): addr_test1qq63ncvcw8h8k6rlnyet5cc96qtk4gn4w3cy2kr22knjfyqawgc76wxy6auygvjfly5mj8rudseqj8eu6uq56z6er8ds8g9gyw
+[2026-11-30T12:36:36.954Z] agent pre-split 22x5 tADA: 63fe7d27f8045bd34b55d2eac2c8961cba67b9082550a990cd5e8fcaedd63156
+[2026-11-30T12:37:41.173Z] S6a setup: 359e4ef42ab6c222468e4d7112315a94d0cec0e07b55b8a87984e40c4c080bee
+[2026-11-30T12:37:46.124Z] S6a funding 12000000 lovelace: eb7e304acc45b914709b578a72b47564b8eaf527c2e4fe22b0306af612bcac8b
+[2026-11-30T12:37:46.532Z] S6b setup attempt 1 failed: no seed UTXO >= 15000000
+[2026-11-30T12:39:18.496Z] S6b setup attempt 2 failed: no seed UTXO >= 15000000
+[2026-11-30T12:40:50.497Z] S6b setup attempt 3 failed: no seed UTXO >= 15000000
+[2026-11-30T12:42:38.578Z] S6b setup: fc2f30cf54fd5a11af377d5879dd15a335658c5c72c0e667c7c1bda9aa995103
+[2026-11-30T12:43:05.873Z] S6b funding 12000000 lovelace: a3254d872c1cf9d6b5b3830939666095fc07dc10697b664f77fbbc04e7fe0512
+[2026-11-30T12:44:26.020Z] S6c setup: e337b16d65c56788b5e51ae3396f2734843e16065465bf1edd8745a28987c021
+[2026-11-30T12:44:52.427Z] S6c funding 20000000 lovelace: 3b3e153521d4507767c8972fb538bf10f67747f80c40ff7ccecbb1e3aa7c0946
+[2026-11-30T12:45:46.815Z] S6d setup: a44d03108cb87964408682c0e5f1542fc18d6ad2070209f84b13caf6e5512c93
+[2026-11-30T12:46:05.401Z] S6d funding 20000000 lovelace: 6a05833576477027f1f3a1312ab266dff5b4f1500d79b3ec8654ccf5d7e6fbeb
+[2026-11-30T12:46:33.163Z] S6e setup: d5cb34d6709531a40acc08718eefd6b3df110d4fac494f5806aca63d590af08a
+[2026-11-30T12:46:37.679Z] S6e funding 12000000 lovelace: 925f16e8fff1ffe9dae1cf4f8592daf7d5c266cebed41d2be1d3b18814928fe0
+[2026-11-30T12:46:37.681Z] SKIPPED (focus): L1a
+[2026-11-30T12:46:37.681Z] SKIPPED (focus): L1b
+[2026-11-30T12:46:37.681Z] SKIPPED (focus): L1c
+[2026-11-30T12:46:37.681Z] SKIPPED (focus): L1d
+[2026-11-30T12:46:37.681Z] SKIPPED (focus): L2a
+[2026-11-30T12:46:37.681Z] SKIPPED (focus): L2b
+[2026-11-30T12:46:37.681Z] SKIPPED (focus): L2c
+[2026-11-30T12:46:37.681Z] SKIPPED (focus): L3a
+[2026-11-30T12:46:37.681Z] SKIPPED (focus): L3b
+[2026-11-30T12:46:37.681Z] SKIPPED (focus): L3c
+[2026-11-30T12:46:37.681Z] SKIPPED (focus): L3d
+[2026-11-30T12:46:37.681Z] SKIPPED (focus): M1
+[2026-11-30T12:46:37.681Z] SKIPPED (focus): M2
+[2026-11-30T12:46:37.681Z] SKIPPED (focus): M3
+[2026-11-30T12:46:37.681Z] SKIPPED (focus): M4
+[2026-11-30T12:46:37.681Z] 
+===== S6a =====
+[2026-11-30T12:46:38.364Z] agent pool refreshed: 27 UTXOs >= 2000000
+[2026-11-30T12:47:02.073Z] S6a extra funding 8000000 lovelace: 0eead07114a76e234db571237dd13719fb2d1423c4f9f07eea500e2c8a4882f2
+[2026-11-30T12:47:03.242Z]   S6a funds: F1=eb7e304acc45#0 (12M), F2=0eead07114a7#0 (8M)
+[2026-11-30T12:47:27.022Z]   S6a recovery F1: CONFIRMED; freeze: not confirmed; state nonce 0 frozen false; funds UTXOs left: 1
+[2026-11-30T12:47:27.023Z] RESULT (49s) freeze did not confirm — the frozen-state follow-up is not testable in this branch
+[2026-11-30T12:47:27.023Z] 
+===== S6b =====
+[2026-11-30T12:47:27.860Z] agent pool refreshed: 27 UTXOs >= 2000000
+[2026-11-30T12:48:47.516Z] S6b extra funding 8000000 lovelace: 2a5548d4ba647deff09b732c26e95ff3db20190d6ab62113f5e615025201e6a7
+[2026-11-30T12:50:07.308Z]   S6b spend F1 2M: CONFIRMED; nonce 1 windowSpend 2000000; funds left: 8000000, 10000000
+[2026-11-30T12:50:09.203Z]   S6b stale multi-input recovery: not confirmed; F2 (8M) still locked at sentinel: true; funds left: 8000000, 10000000
+[2026-11-30T12:50:09.203Z] RESULT (162s) stale recovery correctly rejected; F2 still locked: true
+[2026-11-30T12:50:09.203Z] 
+===== S6c =====
+[2026-11-30T12:50:09.530Z] agent pool refreshed: 27 UTXOs >= 2000000
+[2026-11-30T12:50:22.490Z]   S6c recovery-first race: recovery CONFIRMED, spend not confirmed; nonce 0 windowSpend 0 funds left: 0
+[2026-11-30T12:50:22.490Z] RESULT (13s) exactly one winner: true (recovery true, spend false)
+[2026-11-30T12:50:22.490Z] 
+===== S6d =====
+[2026-11-30T12:50:22.817Z] agent pool refreshed: 27 UTXOs >= 2000000
+[2026-11-30T12:51:05.649Z]   S6d spend-first race: spend CONFIRMED, recovery not confirmed; nonce 1 windowSpend 2000000 funds left: 1
+[2026-11-30T12:51:05.652Z] RESULT (43s) exactly one winner: true (spend true, recovery false)
+[2026-11-30T12:51:05.652Z] 
+===== S6e =====
+[2026-11-30T12:51:06.454Z] agent pool refreshed: 27 UTXOs >= 2000000
+[2026-11-30T12:53:18.021Z] S6e extra funding 8000000 lovelace: 8170b5fa3690259671862b86bea320122754e929027c8711c95658f1b93a0f84
+[2026-11-30T12:56:30.402Z]   S6e disjoint recoveries: R1 CONFIRMED, R2 not confirmed; state nonce 0 frozen false; funds left: 1
+[2026-11-30T12:56:30.405Z] RESULT (325s) R1 confirmed, R2 not confirmed (both expected to confirm); state untouched: true
+[2026-11-30T12:57:07.742Z] S6a cleanup recovery: 6e9f8bb49c4dacd3d7ffbb664778566f4ba0504343b4b555b1e06bf5ea12b43d
+[2026-11-30T12:57:09.218Z] S6a cleanup: recovered 8000000; remaining: 1 state UTXO(s) 2000000 lovelace, 0 funds UTXO(s)
+[2026-11-30T12:57:16.561Z] S6b cleanup recovery: 2607fbfb32de46f551bfab333da10f6a96a134d027391cca82236a5778c2d0ee
+[2026-11-30T12:57:17.358Z] S6b cleanup: recovered 18000000; remaining: 1 state UTXO(s) 2000000 lovelace, 0 funds UTXO(s)
+[2026-11-30T12:57:18.575Z] S6c cleanup: no funds left; state UTXO 2000000 lovelace nonce 0 frozen false
+[2026-11-30T12:57:48.279Z] S6d cleanup recovery: d572a07342d1b5d960f6bf712b0ea7b5530a2fd3fd673b2505ec84c82183af11
+[2026-11-30T12:57:49.853Z] S6d cleanup: recovered 18000000; remaining: 1 state UTXO(s) 2000000 lovelace, 0 funds UTXO(s)
+[2026-11-30T12:58:22.686Z] S6e cleanup recovery: 3c6b655e08fc536f8e5b4a98e46838f1214894212a7ef79beaa6b9f5fbe50329
+[2026-11-30T12:58:23.758Z] S6e cleanup: recovered 8000000; remaining: 1 state UTXO(s) 2000000 lovelace, 0 funds UTXO(s)
+[2026-11-30T12:59:57.736Z] agent sweep 156997138 lovelace to owner: 4874434866495841a6d4d91ab58dc9cb6a74dae14b1ed06b9381ee07300cefb5
+[2026-11-30T12:59:57.788Z] 
+===== SUMMARY =====
+[2026-11-30T12:59:57.789Z] PASS  L1a  skipped by focus
+[2026-11-30T12:59:57.789Z] PASS  L1b  skipped by focus
+[2026-11-30T12:59:57.789Z] PASS  L1c  skipped by focus
+[2026-11-30T12:59:57.789Z] PASS  L1d  skipped by focus
+[2026-11-30T12:59:57.789Z] PASS  L2a  skipped by focus
+[2026-11-30T12:59:57.789Z] PASS  L2b  skipped by focus
+[2026-11-30T12:59:57.789Z] PASS  L2c  skipped by focus
+[2026-11-30T12:59:57.789Z] PASS  L3a  skipped by focus
+[2026-11-30T12:59:57.789Z] PASS  L3b  skipped by focus
+[2026-11-30T12:59:57.789Z] PASS  L3c  skipped by focus
+[2026-11-30T12:59:57.789Z] PASS  L3d  skipped by focus
+[2026-11-30T12:59:57.789Z] PASS  M1  skipped by focus
+[2026-11-30T12:59:57.789Z] PASS  M2  skipped by focus
+[2026-11-30T12:59:57.789Z] PASS  M3  skipped by focus
+[2026-11-30T12:59:57.789Z] PASS  M4  skipped by focus
+[2026-11-30T12:59:57.789Z] PASS  S6a  freeze did not confirm — the frozen-state follow-up is not testable in this branch
+[2026-11-30T12:59:57.789Z] PASS  S6b  stale recovery correctly rejected; F2 still locked: true
+[2026-11-30T12:59:57.789Z] PASS  S6c  exactly one winner: true (recovery true, spend false)
+[2026-11-30T12:59:57.789Z] PASS  S6d  exactly one winner: true (spend true, recovery false)
+[2026-11-30T12:59:57.789Z] PASS  S6e  R1 confirmed, R2 not confirmed (both expected to confirm); state untouched: true
+[2026-11-30T12:59:57.789Z] TX LEDGER: 10 txs — {"CONFIRMED":5,"REJECTED_AT_SUBMIT":5}
+[2026-11-30T12:59:57.789Z] POLICY VIOLATIONS: 0
+[2026-11-30T12:59:57.789Z] NO POLICY VIOLATION OBSERVED

@@ -1,0 +1,1 @@
+I’ll read the four requested files in full, then trace each admin branch through its helpers and the SDK’s transaction construction. I’ll keep this read-only and report new logic errors with concrete transaction shapes, alongside the defences that hold.

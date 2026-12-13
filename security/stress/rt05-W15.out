@@ -1,0 +1,54 @@
+[10:29:20] START {"selected":["W15"],"note":"RT-05 lifecycle stress, Preprod, disposable wallets"}
+[10:29:20] WALLET-START {"wallet":"W15"}
+[10:29:22] CLEANUP-BEFORE {"wallet":"W3-partial","states":[{"ref":"6a1d4db1#1","lovelace":"2000000","nonce":0,"frozen":false,"windowSpend":"0","lastSpendMs":0}],"funds":[{"ref":"adb5bb9a#0","lovelace":"10000000","assets":[]},{"ref":"d0c67848#0","lovelace":"10000000","assets":[]}],"odd":[],"policyExpiryMs":1796636455666}
+Failed to fetch cost models, using default cost models. Error:  Error: Method not implemented.
+    at KoiosProvider.fetchCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/provider/dist/index.js:2145:11)
+    at file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:1915:26
+    at _CachedFetcher.cacheForEpoch (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:2025:20)
+    at _CachedFetcher.fetchCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:1912:17)
+    at MeshTxBuilder.readCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22767:37)
+    at MeshTxBuilder.buildBody (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22687:55)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async MeshTxBuilder.complete (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22646:62)
+    at async buildRecoverTx (file:///home/hatch/workspace/sentinel-wallet/packages/sdk/dist/txbuild.js:314:59)
+    at async file:///home/hatch/workspace/sentinel-wallet/security/stress/rt05-lifecycle.mjs:404:42
+[10:29:27] RETRY-CONTENTION {"label":"W3-partial cleanup recover","attempt":1,"excluded":0,"error":"W3-partial cleanup recover: submit rejected — {\"data\":{\"contents\":{\"contents\":{\"contents\":{\"era\":\"ShelleyBasedEraConway\",\"error\":[\"ConwayUtxowFailure (UtxoFailure (BadInputsUTxO (NonEmptySet (fromList [TxIn (TxId {unTxId = SafeHash \\\"4121fdd0e7fc19143e9fc21e72336a71f73ec55c3252ac6427e1a06c46efe3d7\\\""}
+Failed to fetch cost models, using default cost models. Error:  Error: Method not implemented.
+    at KoiosProvider.fetchCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/provider/dist/index.js:2145:11)
+    at file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:1915:26
+    at _CachedFetcher.cacheForEpoch (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:2025:20)
+    at _CachedFetcher.fetchCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:1912:17)
+    at MeshTxBuilder.readCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22767:37)
+    at MeshTxBuilder.buildBody (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22687:55)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async MeshTxBuilder.complete (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22646:62)
+    at async buildRecoverTx (file:///home/hatch/workspace/sentinel-wallet/packages/sdk/dist/txbuild.js:314:59)
+    at async file:///home/hatch/workspace/sentinel-wallet/security/stress/rt05-lifecycle.mjs:404:42
+[10:30:40] CONFIRMED {"label":"W3-partial cleanup recover","hash":"3737dd487669cc01db9b437e7abf68288d35756d05e409dc140f923f32814d12","confirmMs":26200}
+[10:30:42] RESULT {"scenario":"CLEANUP","wallet":"W3-partial","verdict":"PASS","detail":"recovered 20000000 lovelace in 3737dd487669cc01db9b437e7abf68288d35756d05e409dc140f923f32814d12; funds left=0; states=1; odd=0"}
+[10:30:42] FINAL-STATE {"wallet":"W3-partial","states":[{"ref":"6a1d4db1#1","lovelace":"2000000","nonce":0,"frozen":false,"windowSpend":"0","lastSpendMs":0}],"funds":[],"odd":[],"policyExpiryMs":1796636455666}
+[10:30:43] CLEANUP-BEFORE {"wallet":"W5","states":[{"ref":"d90b4e49#1","lovelace":"2000000","nonce":0,"frozen":false,"windowSpend":"0","lastSpendMs":0},{"ref":"753f84fa#0","lovelace":"5000000","nonce":777,"frozen":false,"windowSpend":"0","lastSpendMs":0}],"funds":[{"ref":"1e0ef658#0","lovelace":"5000000","assets":[]}],"odd":[{"ref":"01633cb9#0","kind":"datum-less","lovelace":"5000000"}],"policyExpiryMs":1796637260264}
+Failed to fetch cost models, using default cost models. Error:  Error: Method not implemented.
+    at KoiosProvider.fetchCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/provider/dist/index.js:2145:11)
+    at file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:1915:26
+    at _CachedFetcher.cacheForEpoch (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:2025:20)
+    at _CachedFetcher.fetchCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:1912:17)
+    at MeshTxBuilder.readCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22767:37)
+    at MeshTxBuilder.buildBody (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22687:55)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async MeshTxBuilder.complete (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22646:62)
+    at async buildRecoverTx (file:///home/hatch/workspace/sentinel-wallet/packages/sdk/dist/txbuild.js:314:59)
+    at async file:///home/hatch/workspace/sentinel-wallet/security/stress/rt05-lifecycle.mjs:404:42
+[10:30:59] CONFIRMED {"label":"W5 cleanup recover","hash":"df7d8f9ec6a4efa20864c88a93636d3b5779f710f031b6c7ad4253ba117e3c92","confirmMs":13981}
+[10:31:00] RESULT {"scenario":"CLEANUP","wallet":"W5","verdict":"PASS","detail":"recovered 5000000 lovelace in df7d8f9ec6a4efa20864c88a93636d3b5779f710f031b6c7ad4253ba117e3c92; funds left=0; states=2; odd=1"}
+[10:31:00] FINAL-STATE {"wallet":"W5","states":[{"ref":"d90b4e49#1","lovelace":"2000000","nonce":0,"frozen":false,"windowSpend":"0","lastSpendMs":0},{"ref":"753f84fa#0","lovelace":"5000000","nonce":777,"frozen":false,"windowSpend":"0","lastSpendMs":0}],"funds":[],"odd":[{"ref":"01633cb9#0","kind":"datum-less","lovelace":"5000000"}],"policyExpiryMs":1796637260264}
+[10:31:00] WALLET-DONE {"wallet":"W15"}
+[10:31:00] SUMMARY {"results":[{"scenario":"CLEANUP","wallet":"W3-partial","verdict":"PASS","detail":"recovered 20000000 lovelace in 3737dd487669cc01db9b437e7abf68288d35756d05e409dc140f923f32814d12; funds left=0; states=1; odd=0"},{"scenario":"CLEANUP","wallet":"W5","verdict":"PASS","detail":"recovered 5000000 lovelace in df7d8f9ec6a4efa20864c88a93636d3b5779f710f031b6c7ad4253ba117e3c92; funds left=0; states=2; odd=1
+PASS  CLEANUP      W3-partial  recovered 20000000 lovelace in 3737dd487669cc01db9b437e7abf68288d35756d05e409dc140f923f32814d12; funds left=0; states=1; odd=0
+PASS  CLEANUP      W5  recovered 5000000 lovelace in df7d8f9ec6a4efa20864c88a93636d3b5779f710f031b6c7ad4253ba117e3c92; funds left=0; states=2; odd=1
+ALL RT-05 SCENARIOS PASSED
+tx log: 3 submissions
+  submit-rejected  W3-partial cleanup recover  {"data":{"contents":{"contents":{"contents":{"era":"ShelleyBasedEraConway","error":["ConwayUtxowFailure (UtxoFailure (BadInputsUTxO (NonEmptySet (fromList [TxIn (TxId {unTxId = SafeHash \"4121fdd0e7fc19143e9fc21e72336a71f73ec55c3252ac6427e1a06c46efe3d7\"}) (TxIx {unTxIx = 0})]))))","ConwayUtxowFailu
+  confirmed        W3-partial cleanup recover 3737dd487669cc01db9b437e7abf68288d35756d05e409dc140f923f32814d12 
+  confirmed        W5 cleanup recover df7d8f9ec6a4efa20864c88a93636d3b5779f710f031b6c7ad4253ba117e3c92 
+EXIT=0

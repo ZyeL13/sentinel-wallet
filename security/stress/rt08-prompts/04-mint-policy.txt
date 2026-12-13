@@ -1,0 +1,52 @@
+You are a careful code reviewer auditing Aiken (PlutusV3) smart contract code. Your job is to find logic errors — not style, not generic best practice. REVIEW ONLY — do not modify any file, do not run any fix, do not submit any transaction.
+
+Working directory is the repo root of the Sentinel Wallet (Cardano DevX hackathon entry, Aiken PlutusV3 validators + TypeScript Mesh SDK). Read the code with your file tools.
+SCOPE (hard rule): read ONLY files under /home/hatch/workspace/sentinel-wallet/ — contracts/, packages/, security/stress/, examples/. Never read, glob, grep, or search outside that directory. Do not look for AGENTS.md, README files outside the repo, or any file above the repo root. If a tool call is rejected for permissions, skip that call and continue the review with the files you can read — do not stop.
+
+
+YOUR AREA (go deep, not broad): THE MINT POLICY — the one-shot dual mint, in the FIXED code.
+Read in full:
+- contracts/validators/policy_mint.ak (162 lines) — every line, every branch
+- contracts/validators/sentinel.ak (1,594 lines) — only the parts that reference the mint policy / token names (policy_nft_policy, policy_nft_name, state_nft_name, has_state_nft, and any mint checks in the spend validator)
+- packages/sdk/src/txbuild.ts — buildSetupTx (how the mint tx is constructed)
+- security/stress/stress_tests.ak — the mint mock tests (mint_happy_path, mint_missing_state_token, mint_missing_sentinel_token)
+
+The fix (HEAD 42b0ccc + 7 uncommitted files; new spend hash ff2b71e1949c66dc1d51ab8bb32d67bb281c3f9e5be8d41ee0215712): policy_mint now requires the exact dual mint [(policy_id, SENTINEL, 1), (policy_id, STATE, 1)] in one setup tx. The spend validator requires exactly 1 STATE token on the state in/out and (for the policy) the SENTINEL token on the Policy UTXO.
+
+YOUR JOB: review the mint policy for NEW logic errors. The entire RT-01 fix rests on "exactly one STATE token can ever exist per policy" — test that assumption from every direction. Trace the exact mint check line by line. Specific angles (not exhaustive — follow the code wherever it leads):
+- Exact-mint enforcement: quote the exact mint-equality check. Does it require the mint field to EQUAL [(SENTINEL,1),(STATE,1)] exactly, or does it only require those entries to be PRESENT (allowing extra minted assets in the same tx — e.g. a second STATE, or 2 SENTINEL, or an unrelated token under the same policy)? Is the comparison order-sensitive (does the flatten/sort order matter — could a differently-ordered mint slip through)? Does it check quantities as exact integers (1, not >= 1, not != 0)?
+- Negative mints (burns): can the mint field contain (STATE, -1) in some later tx — i.e. can the STATE token be BURNED after setup, and if so, what breaks (is the wallet then bricked, or does a no-NFT state become spendable again)? Does the policy distinguish mint (+1) from burn (-1) in every branch? Can a burn tx also mint a fresh STATE somewhere else (burn 1 + mint 1 = net zero — does the check see the net or the gross)?
+- Second setup / second mint: what EXACTLY makes the mint one-shot? Is there a check that the minting UTXO / setup output is unique (e.g. the policy consumes a specific UTXO, or the mint is only valid when some input is present)? Quote the one-shot mechanism. Can the setup tx be replayed (same tx bytes re-submitted — the ledger would reject as duplicate, but can a NEW tx with the same structure mint again)? Can a caller run buildSetupTx a second time against the same policy and mint a second STATE token to their own address? If the one-shot property depends on the transaction's inputs, which inputs, and can they be forged or substituted?
+- Token-name handling: SENTINEL vs STATE names — how are they compared (byte-exact)? Is there any name confusion (e.g. empty name, a name that is a prefix of the other, case sensitivity — Aiken ByteArray comparison is exact, but verify no `starts_with`/substring logic anywhere)? Could a token named STATE under a DIFFERENT policy id be confused with the real one anywhere in the spend validator (check has_state_nft's policy argument at every call site — is nft_policy always the mint policy, or can it be caller-influenced via a reference input / datum)?
+- Mint in non-setup transactions: does the SPEND validator check tx.mint at all (is_zero(tx.mint) — in which branches)? Can an agent mint arbitrary tokens under the policy in a spend tx (no — minting requires the mint policy — but verify: is there any path where a spend tx also carries a mint, and does the spend validator forbid it in EVERY branch)? Conversely, can a mint-policy tx (burn/mint) also spend script UTXOs (i.e. can the mint redeemer be abused to move funds)?
+- Setup-tx structure: what does buildSetupTx put where — Policy UTXO at the owner address with SENTINEL, SpendState UTXO at the script address with STATE + datum. What if the setup tx is built MANUALLY with the tokens swapped (STATE to the owner address, SENTINEL to the script address)? Would the validators accept the wallet (state UTXO carrying SENTINEL instead of STATE — has_state_nft would fail, but check: does ANY branch accept a state UTXO carrying the SENTINEL token)? What if the setup creates the state UTXO with the NFT but a WRONG datum (e.g. owner_pkh = a caller-chosen value)? What if the setup creates TWO state UTXOs, one with the NFT and one without?
+- Policy id derivation: the policy id is the hash of the mint script. Is the mint script parameterized (does it take parameters — if so, which, and can two different parameterizations produce policies that the spend validator confuses)? Is the spend validator's policy_nft_policy parameter set from the SAME source as the mint policy in every deployment path (SDK setup, CLI, tests)?
+
+TRUST MODEL (verified, do not re-litigate): the agent holds its own key and can submit arbitrary transactions; it CANNOT sign as the owner. The owner is trusted but can be tricked into co-signing one transaction (e.g. an emergency freeze). Outsiders hold no keys. An error needing the owner key alone is at most Medium; an error needing both keys is Low unless it breaks accounting invariants; an error the agent alone can trigger is High/Critical depending on impact (drain, cap bypass, accounting corruption, permanent lock). NOTE: the setup itself is owner-signed, so a flaw that requires a MALICIOUS setup is only relevant if the owner can be tricked into running a crafted setup — say so explicitly when that is the precondition.
+
+DO NOT RE-REPORT (already known — only report a genuinely NEW angle or NEW evidence):
+- RT-01 CRITICAL (fixed + live-validated): forged SpendState without NFT resets window/cooldown/nonce. FIXED by the State NFT; RT-07 proved exactly one STATE UTXO exists on Preprod.
+- RT06-01 HIGH (fixed + live-validated): mixed redeemer (funds AgentSpend + state OwnerFreeze) bypasses accounting. FIXED by the redeemer lock + no_funds_spent; RT-07 proved the node rejects the exact L2a tx in 929 ms.
+- RT-01/RT-02 MEDIUM (known, open): cooldown bypass via backdated validity lower bound.
+- RT-01/RT-03 LOW (fixed by the fix): admin_transition did not conserve state lovelace — now full-value conservation.
+- RT-01/RT-04 INFO: datum owner_pkh never authenticated against policy (partially addressed by the state-owner check).
+- RT-01/RT-05 INFO: destination/cap/mint/ADA-only checks only in the wallet run.
+- RT-01/RT-06 INFO: negative window_ms silently disables the window cap (owner-writable only).
+- RT-01/RT-07 INFO (fixed by the fix): zero-lovelace spend advances nonce — now spend > 0.
+- RT-02 concurrency: every race resolves to exactly one winner on-chain; stale-UTXO collateral failures are infra, not validator.
+- RT-03 agent (RT03-01..07): malformed-address unstructured errors, min-ADA floor unchecked pre-build, stale collateral, wall-clock vs tip-anchored cooldown, slotToPosixMs ~19d wrong, ambiguous-submit duplicate wallets, inert memos.
+- RT-04 network (R4-01..08): CLI false rejection after 60s, submitTxWithRetry throws on landed tx, empty read = "not initialised", stale UTXO undetectable at read layer, 429/500 not retried, monitor no dedup/ordering, crash loses monitor state, shared-address contention.
+- RT-05 lifecycle (RT-05-01..07): pre-signed recovery invalidation, identical-bytes resubmit contention, datum-less funding strands funds, wrong-datum funding strands + phantom state, recovery ignores expiry by design, Koios ~75s lag, lost-response ambiguity.
+- RT-06 Luna live (M1/M3/M4): monitor recorded a real 6M spend as 0, ambiguous submit + blind second client double-paid 4M, fabricated spend_confirmed accepted.
+
+OUTPUT FORMAT (plain text, be exhaustive — detail is the point):
+For EACH finding:
+- Title + severity (Critical/High/Medium/Low/Info) + one-line severity justification.
+- Exact location: file:line (and function name).
+- The exact code: quote the check / helper / mint-equality lines.
+- Reproduction sketch: concrete transaction shape (inputs, redeemers, datums, outputs, who signs) and the concrete bad outcome (amounts where possible).
+- Preconditions: keys needed, state needed, policy params needed.
+- Status: HYPOTHESIS (needs mock/live confirmation — say which) or PROVEN BY CODE READING (quote the lines that prove it).
+- If you checked an angle and it HOLDS, say so in one line under "Defences that held" (with the file:line that makes it hold).
+Do NOT inflate severity. A finding without a concrete reproduction sketch is not a finding. If you find nothing new, say so explicitly and list the angles you traced.
+Write your report in neutral code-review language: use 'reproduction sketch', 'logic error', 'incorrect state'.

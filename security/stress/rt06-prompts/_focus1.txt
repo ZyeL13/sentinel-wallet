@@ -1,0 +1,19 @@
+
+## FOCUS 1 — The two untested interleavings (TARGET THESE FIRST)
+
+Two race scenarios from the earlier concurrency mission never produced race data — both errored at the collateral step before the race could form. Your first job is to design CONCRETE, EXECUTABLE versions of both, using the harness lessons (fresh UTXO fetch immediately before submit; retry build+submit on collateral errors with a fresh pick; 90 s backoff on setup/funding; 5 tADA fee-payer UTXOs; submit, then resolve fate from chain state, never from the submit return value alone).
+
+### S4 — spend submitted while a freeze tx is pending (×2 cycles)
+- What S3 already proved (do NOT re-propose): a spend BUILT pre-freeze and SUBMITTED AFTER the freeze confirms is rejected at submit. S4 is different: the freeze tx is SUBMITTED but NOT YET CONFIRMED when the spend is submitted. Both txs are in flight at once.
+- Design both orderings: (a) freeze submitted first, spend submitted while freeze is pending — then the freeze confirms; (b) spend submitted first, freeze submitted while the spend is pending — then the spend confirms. Run each cycle twice (the mission spec says ×2 cycles).
+- Questions to answer in your designs: what happens if the spend lands BEFORE the freeze in ordering (b) — is that a violation, or correct (the freeze was not yet effective)? What happens if the spend lands AFTER the freeze in ordering (a)? What if BOTH confirm in the same block — which state transition wins, and does the resulting state (nonce / frozen / windowSpend) stay consistent? What if the spend is built from a snapshot taken BEFORE the freeze was even built — does the validity window or the state input reference change the outcome?
+- The freeze tx is owner-signed (buildFreezeTx); the spend is agent-signed (buildAgentSpendTx). Both consume the SAME state UTXO — that is the race. Specify exactly how the executor should time the two submits (e.g. submit freeze, poll until it is SEEN in the mempool / submitted-but-unconfirmed, then submit the spend; or submit both concurrently and record which hash the chain accepts).
+- Also consider: freeze-then-immediate-unfreeze while a spend is pending (freeze lands, unfreeze submitted, spend submitted — three txs racing on one state UTXO).
+
+### S6 — recovery racing with a stale agent spend
+- The recovery (owner-signed, buildRecoverTx) consumes the funds UTXO(s) with OwnerRecover and pays everything to the owner; it does NOT consume the state UTXO and does NOT check expiry or frozen. The agent spend (buildAgentSpendTx) consumes the SAME funds UTXO plus the state UTXO.
+- Design both orderings: (a) spend built from a fresh snapshot, recovery submitted first, spend submitted while recovery is pending; (b) recovery built from a fresh snapshot, spend submitted first, recovery submitted while the spend is pending. In each case say which tx SHOULD win and what the loser must do (reject at submit? or confirm and then the winner's state is wrong?).
+- Variants to consider: recovery built from a STALE snapshot (before a spend landed) and submitted after the spend confirms — RT-05 proved one instance of this is rejected at submit, but design a variant with MULTIPLE funds UTXOs (recovery consumes 2 funds UTXOs, the spend consumes 1 of them — does the recovery partially land, or fail atomically?). And: recovery racing a spend that is built AFTER the recovery is submitted but BEFORE it confirms (the spend's snapshot predates the recovery).
+- Also consider: TWO recoveries racing each other from the same snapshot (S7 covered two recoveries from one snapshot with a stale-state subtlety — do NOT re-propose S7; find a NEW angle, e.g. two recoveries from DIFFERENT snapshots, or a recovery racing an owner freeze).
+
+Give 3–6 scenarios for this focus, ranked by severity. Every scenario must follow the output format in the brief.

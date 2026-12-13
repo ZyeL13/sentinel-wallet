@@ -1,0 +1,90 @@
+[10:21:54] START {"selected":["W14"],"note":"RT-05 lifecycle stress, Preprod, disposable wallets"}
+[10:21:54] WALLET-START {"wallet":"W14"}
+Failed to fetch cost models, using default cost models. Error:  Error: Method not implemented.
+    at KoiosProvider.fetchCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/provider/dist/index.js:2145:11)
+    at file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:1915:26
+    at _CachedFetcher.cacheForEpoch (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:2025:20)
+    at _CachedFetcher.fetchCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:1912:17)
+    at MeshTxBuilder.readCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22767:37)
+    at MeshTxBuilder.buildBody (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22687:55)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async MeshTxBuilder.complete (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22646:62)
+    at async buildSetupTx (file:///home/hatch/workspace/sentinel-wallet/packages/sdk/dist/txbuild.js:368:59)
+    at async file:///home/hatch/workspace/sentinel-wallet/security/stress/rt05-lifecycle.mjs:315:15
+[10:21:56] SETUP-BUILT {"tag":"W14","policyId":"9d355027d4d47b056e0231b1238e176881ed574ebd2070bf9f5b48af","sentinelAddress":"addr_test1wzmghq9yvr0ge3hmllxs62anvl2r68p7uzae3lt0zh8qe3s6rx932","seedRef":"31be3584#2","preHash":"d6ff26ca57db5cd83b911121ab15e80b108601458a7525e9840b940d7320a17d"}
+[10:22:13] CONFIRMED {"label":"W14 setup","hash":"d6ff26ca57db5cd83b911121ab15e80b108601458a7525e9840b940d7320a17d","confirmMs":16351}
+[10:22:13] WALLET {"tag":"W14","sentinelAddress":"addr_test1wzmghq9yvr0ge3hmllxs62anvl2r68p7uzae3lt0zh8qe3s6rx932","policyId":"9d355027d4d47b056e0231b1238e176881ed574ebd2070bf9f5b48af","setupHash":"d6ff26ca57db5cd83b911121ab15e80b108601458a7525e9840b940d7320a17d"}
+[10:22:40] CONFIRMED {"label":"W14 S13a fund 20000000","hash":"01f11148e8804fe2c59bf3b6180e5311ead6d6b4ec1110fc8ee77620725a82c6","confirmMs":26672}
+Failed to fetch cost models, using default cost models. Error:  Error: Method not implemented.
+    at KoiosProvider.fetchCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/provider/dist/index.js:2145:11)
+    at file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:1915:26
+    at _CachedFetcher.cacheForEpoch (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:2025:20)
+    at _CachedFetcher.fetchCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:1912:17)
+    at MeshTxBuilder.readCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22767:37)
+    at MeshTxBuilder.buildBody (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22687:55)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async MeshTxBuilder.complete (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22646:62)
+    at async buildRecoverTx (file:///home/hatch/workspace/sentinel-wallet/packages/sdk/dist/txbuild.js:314:59)
+    at async walletW7 (file:///home/hatch/workspace/sentinel-wallet/security/stress/rt05-lifecycle.mjs:1012:23)
+[10:22:48] S13a {"wallet":"W14","hash":"88e26533dbfe3ebbbec8d3098669e682ad7b868545a452fa4e47a0d81ff96e07","note":"child exited right after submit; parent reconciles"}
+[10:23:08] RESULT {"scenario":"S13a","wallet":"W14","verdict":"PASS","detail":"recovery 88e26533dbfe3ebbbec8d3098669e682ad7b868545a452fa4e47a0d81ff96e07 submitted by short-lived child; on-chain=true after 19111ms; funds left=0"}
+[10:23:13] RESULT {"scenario":"S13a-cli","wallet":"W14","verdict":"PASS","detail":"CLI recover after confirmed recovery: exit=1, refused-as-empty=true; out=error: no wallet-funds UTXO to recover\n"}
+[10:23:29] CONFIRMED {"label":"W14 S13b fund 20000000","hash":"1a1874ee67911dd1b0662df32db79df69bdf1382344697145263de54f0cf75eb","confirmMs":14199}
+Failed to fetch cost models, using default cost models. Error:  Error: Method not implemented.
+    at KoiosProvider.fetchCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/provider/dist/index.js:2145:11)
+    at file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:1915:26
+    at _CachedFetcher.cacheForEpoch (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:2025:20)
+    at _CachedFetcher.fetchCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:1912:17)
+    at MeshTxBuilder.readCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22767:37)
+    at MeshTxBuilder.buildBody (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22687:55)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async MeshTxBuilder.complete (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22646:62)
+    at async buildRecoverTx (file:///home/hatch/workspace/sentinel-wallet/packages/sdk/dist/txbuild.js:314:59)
+    at async walletW7 (file:///home/hatch/workspace/sentinel-wallet/security/stress/rt05-lifecycle.mjs:1039:42)
+[10:23:34] S13b {"wallet":"W14","note":"child SIGKILLed 100ms into submission","childOutput":""}
+[10:25:38] S13b {"wallet":"W14","note":"tx did not land after kill; resubmitting identical bytes","hash":"92450cc25b52f9bc5f78e95d0c463a1dbc8ed118d1c2379ac82179b1c62fc042"}
+[10:25:44] RESULT {"scenario":"S13b","wallet":"W14","verdict":"PASS","detail":"recovery 92450cc25b52f9bc5f78e95d0c463a1dbc8ed118d1c2379ac82179b1c62fc042 after SIGKILL mid-submit; on-chain=true after 3436ms; recovered=20000000; funds left=0 (single confirmation, no duplicate spend)"}
+[10:26:41] CONFIRMED {"label":"W14 S14 fund 20000000","hash":"a34b0bb942dd5d6565ded824de1f0e20147c54d9f021aedf769cab9676f0e650","confirmMs":56031}
+Failed to fetch cost models, using default cost models. Error:  Error: Method not implemented.
+    at KoiosProvider.fetchCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/provider/dist/index.js:2145:11)
+    at file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:1915:26
+    at _CachedFetcher.cacheForEpoch (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:2025:20)
+    at _CachedFetcher.fetchCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:1912:17)
+    at MeshTxBuilder.readCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22767:37)
+    at MeshTxBuilder.buildBody (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22687:55)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async MeshTxBuilder.complete (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22646:62)
+    at async buildRecoverTx (file:///home/hatch/workspace/sentinel-wallet/packages/sdk/dist/txbuild.js:314:59)
+    at async walletW7 (file:///home/hatch/workspace/sentinel-wallet/security/stress/rt05-lifecycle.mjs:1089:29)
+Failed to fetch cost models, using default cost models. Error:  Error: Method not implemented.
+    at KoiosProvider.fetchCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/provider/dist/index.js:2145:11)
+    at file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:1915:26
+    at _CachedFetcher.cacheForEpoch (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:2025:20)
+    at _CachedFetcher.fetchCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/common/dist/index.js:1912:17)
+    at MeshTxBuilder.readCostModels (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22767:37)
+    at MeshTxBuilder.buildBody (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22687:55)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async MeshTxBuilder.complete (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22646:62)
+    at async buildRecoverTx (file:///home/hatch/workspace/sentinel-wallet/packages/sdk/dist/txbuild.js:314:59)
+    at async walletW7 (file:///home/hatch/workspace/sentinel-wallet/security/stress/rt05-lifecycle.mjs:1096:29)
+[10:27:03] RESULT {"scenario":"S14","wallet":"W14","verdict":"PASS","detail":"#1 4121fdd0e7fc19143e9fc21e72336a71f73ec55c3252ac6427e1a06c46efe3d7 on-chain=true; #2 rejected: {\"data\":{\"contents\":{\"contents\":{\"contents\":{\"era\":\"ShelleyBasedEraConway\",\"error\":[\"ConwayMempoolFailure \\\"All inputs are spent. Transaction has probably already been included\\\"\"],\"kind\":\"ShelleyTxValidationError\"},\"ta
+[10:27:09] RESULT {"scenario":"S14-cli","wallet":"W14","verdict":"PASS","detail":"CLI recover after double-submit race: exit=1, refused-as-empty=true"}
+[10:27:12] FINAL-STATE {"wallet":"W14","states":[{"ref":"d6ff26ca#1","lovelace":"2000000","nonce":0,"frozen":false,"windowSpend":"0","lastSpendMs":0}],"funds":[],"odd":[],"policyExpiryMs":1796638914252}
+[10:27:12] WALLET-DONE {"wallet":"W14"}
+[10:27:12] SUMMARY {"results":[{"scenario":"S13a","wallet":"W14","verdict":"PASS","detail":"recovery 88e26533dbfe3ebbbec8d3098669e682ad7b868545a452fa4e47a0d81ff96e07 submitted by short-lived child; on-chain=true after 19111ms; funds left=0"},{"scenario":"S13a-cli","wallet":"W14","verdict":"PASS","detail":"CLI recover after confirmed recovery: exit=1, refused-as-empty=true; out=error: no wallet-funds UTXO to recover\
+PASS  S13a         W14  recovery 88e26533dbfe3ebbbec8d3098669e682ad7b868545a452fa4e47a0d81ff96e07 submitted by short-lived child; on-chain=true after 19111ms; funds left=0
+PASS  S13a-cli     W14  CLI recover after confirmed recovery: exit=1, refused-as-empty=true; out=error: no wallet-funds UTXO to recover
+
+PASS  S13b         W14  recovery 92450cc25b52f9bc5f78e95d0c463a1dbc8ed118d1c2379ac82179b1c62fc042 after SIGKILL mid-submit; on-chain=true after 3436ms; recovered=20000000; funds left=0 (single confirmation, no duplicate spend)
+PASS  S14          W14  #1 4121fdd0e7fc19143e9fc21e72336a71f73ec55c3252ac6427e1a06c46efe3d7 on-chain=true; #2 rejected: {"data":{"contents":{"contents":{"contents":{"era":"ShelleyBasedEraConway","error":["ConwayMempoolFailure \"All inputs are spent. Transaction has probably already been included\""],"kind":"ShelleyTxValidationError"},"tag":"TxValidationErrorInCardanoMode"},"tag":"TxCmdTxSubmitValidationError"},"tag": on-chain=false; funds left=0 (exactly one recovery must land)
+PASS  S14-cli      W14  CLI recover after double-submit race: exit=1, refused-as-empty=true
+ALL RT-05 SCENARIOS PASSED
+tx log: 7 submissions
+  confirmed        W14 setup d6ff26ca57db5cd83b911121ab15e80b108601458a7525e9840b940d7320a17d 
+  confirmed        W14 S13a fund 20000000 01f11148e8804fe2c59bf3b6180e5311ead6d6b4ec1110fc8ee77620725a82c6 
+  confirmed        W14 S13b fund 20000000 1a1874ee67911dd1b0662df32db79df69bdf1382344697145263de54f0cf75eb 
+  submitted        W14 S13b resubmit-after-kill 92450cc25b52f9bc5f78e95d0c463a1dbc8ed118d1c2379ac82179b1c62fc042 
+  confirmed        W14 S14 fund 20000000 a34b0bb942dd5d6565ded824de1f0e20147c54d9f021aedf769cab9676f0e650 
+  submitted        W14 S14 recovery #1 4121fdd0e7fc19143e9fc21e72336a71f73ec55c3252ac6427e1a06c46efe3d7 
+  submit-rejected  W14 S14 recovery #2 (same snapshot)  {"data":{"contents":{"contents":{"contents":{"era":"ShelleyBasedEraConway","error":["ConwayMempoolFailure \"All inputs are spent. Transaction has probably already been included\""],"kind":"ShelleyTxValidationError"},"tag":"TxValidationErrorInCardanoMode"},"tag":"TxCmdTxSubmitValidationError"},"tag":
+EXIT=0

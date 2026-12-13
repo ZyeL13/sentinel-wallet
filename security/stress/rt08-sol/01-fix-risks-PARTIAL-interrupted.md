@@ -1,0 +1,2 @@
+I’ll trace the state NFT, redeemer lock, and admin conservation paths against the working tree and fix diff, then check the stress tests for coverage gaps. I’ll keep the audit read-only and report only concrete new issues.
+The wallet run has the only call to state_input_redeemer; the state and admin runs rely on their own dispatch and checks. I’m tracing two possible gaps: changing the WalletFunds continuation owner before recovery, and using datum-hash inputs that dispatch successfully but are omitted by the inline-datum accounting helpers.

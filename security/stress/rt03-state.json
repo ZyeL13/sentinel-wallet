@@ -1,0 +1,25 @@
+{
+  "network": "Preprod",
+  "config": {
+    "network": "Preprod",
+    "sentinelAddress": "addr_test1wr477uwpr0tdq70p2wvssg7ze3ug4kqqhth9en9zllz0txg87p5sq",
+    "policyAddress": "addr_test1qzlljnruv93lchx9saq8fy7hhs6k0v90mt70dezfvujsj3e5wnruztfmfjnuc04uldgsxaxlhsen0fmunr39f663s0dqy2ysz9",
+    "policyNft": {
+      "policyId": "fc7168494fd416feb3e8468930d0bde60d0a315552614b4ebc8bf9f8",
+      "assetNameHex": "53454e54494e454c"
+    }
+  },
+  "ownerAddress": "addr_test1qzlljnruv93lchx9saq8fy7hhs6k0v90mt70dezfvujsj3e5wnruztfmfjnuc04uldgsxaxlhsen0fmunr39f663s0dqy2ysz9",
+  "agentAddress": "addr_test1qpgqh7yyyk4xqasplmg863sw4pgwca5pjs4tr8sjxp82dtsq04mtka3r34wcjtga9v4a7tn5nm555cycg6ff9eqxrljqhjlke7",
+  "setupTxHash": "0e77451f5093ddebb51b824d2618791a2c95623886cbe04931991eef5f2a1c29",
+  "fundTxHash": "63ec6a936cf724533005a7e453fc57714ac8ec95ab571d09c96ac022ce675864",
+  "agentFundTxHash": "a2f56413987f8291558f2e0058ce523e53d02c9f051961eb75d2c7cdeef079d7",
+  "policy": {
+    "maxTxLovelace": "5000000",
+    "maxWindowSpending": "20000000",
+    "cooldownMs": 60000,
+    "windowMs": 86400000,
+    "agentExpiryMs": 1796635212716
+  },
+  "createdAtMs": 1796030502133
+}

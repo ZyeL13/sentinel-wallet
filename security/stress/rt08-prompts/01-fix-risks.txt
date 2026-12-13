@@ -1,0 +1,55 @@
+You are a careful code reviewer auditing Aiken (PlutusV3) smart contract code. Your job is to find logic errors — not style, not generic best practice. REVIEW ONLY — do not modify any file, do not run any fix, do not submit any transaction.
+
+Working directory is the repo root of the Sentinel Wallet (Cardano DevX hackathon entry, Aiken PlutusV3 validators + TypeScript Mesh SDK). Read the code with your file tools.
+SCOPE (hard rule): read ONLY files under /home/hatch/workspace/sentinel-wallet/ — contracts/, packages/, security/stress/, examples/. Never read, glob, grep, or search outside that directory. Do not look for AGENTS.md, README files outside the repo, or any file above the repo root. If a tool call is rejected for permissions, skip that call and continue the review with the files you can read — do not stop.
+
+
+YOUR AREA (go deep, not broad): FIX-INTRODUCED RISKS in the State-NFT dual-mint fix.
+Read in full:
+- contracts/validators/sentinel.ak (1,594 lines) — the spend validator
+- contracts/validators/policy_mint.ak (162 lines) — the one-shot mint policy
+- security/stress/stress_tests.ak — the aiken mock tests (25 tests; S1/S6/S7/S8/S9 were flipped by the fix)
+
+The fix (HEAD 42b0ccc + 7 uncommitted files; new spend hash ff2b71e1949c66dc1d51ab8bb32d67bb281c3f9e5be8d41ee0215712) did:
+1. policy_mint now mints exactly 1 SENTINEL + 1 STATE token in one setup tx (STATE = #"5354415445").
+2. sentinel.ak: state input AND output must carry exactly 1 State NFT (has_state_nft: quantity_of == 1); the wallet run requires the state input's redeemer == AgentSpend, read from tx.redeemers via state_input_redeemer (fails closed when no entry); the state owner must equal the policy owner; spend must be > 0 && <= max_tx.
+3. admin_transition: no_funds_spent (no funds inputs at all) + full-value conservation (state_out.value == state_in.output.value).
+4. SDK forwards the state UTXO's non-lovelace assets on spend/freeze outputs.
+
+YOUR JOB: find NEW logic errors INTRODUCED BY OR SURVIVING THE FIX in exactly these mechanisms. Two leads from an interrupted first pass — verify or refute each with exact file:line: (a) changing the WalletFunds continuation owner before recovery; (b) datum-hash inputs that dispatch successfully but are omitted by the inline-datum accounting helpers. For each candidate, trace the code line by line — quote the exact check, the exact helper, the exact redeemer/dispatch logic. Specific angles (not exhaustive — follow the code wherever it leads):
+- state_input_redeemer: what happens when tx.redeemers has NO Spend entry for the state ref? Multiple entries for the same ref? A Spend entry whose Data fails to cast to SentinelRedeemer? Does it fail closed in EVERY branch that calls it (wallet run AND state run AND admin run — check each call site)? Is there any branch that consumes the state UTXO without calling state_input_redeemer at all?
+- has_state_nft: quantity_of == 1 — what if the state UTXO carries the NFT under a DIFFERENT policy id (a copy minted by another party)? What if it carries 2 STATE tokens (quantity 2)? What if the NFT is present on the input but the output carries it under a different datum/address? Is the NFT checked on BOTH in and out in EVERY branch, including recovery (owner_recover) and policy-update paths?
+- The redeemer lock couples the wallet run and the state run. Is there ANY transaction shape where the funds input runs agent_spend_wallet but the state input runs a DIFFERENT branch (admin_transition / owner_recover / something else) while still passing? Enumerate all ScriptPurpose dispatches and all redeemer values per input. What about a tx with THREE script inputs (funds + state + a second state/funds UTXO)? What about the same UTXO referenced twice?
+- no_funds_spent: funds_inputs_full(tx, own_addr) — how is "funds" defined? Could a caller smuggle value out through an input that is NOT classified as funds (e.g. a second UTXO at the script address with a state datum? a UTXO at the script address with NO datum? an input from a different address that the validator treats as external)? Could funds leave via the mint field, via a collateral return, via a reference input, via the fee, or via a change output the validator does not constrain?
+- Full-value conservation state_out.value == state_in.output.value: is this checked in EVERY admin path? Does any path allow the state UTXO to be consumed WITHOUT a state output (burning the NFT / destroying state)? Does any path allow TWO state outputs (splitting the NFT — impossible, quantity 1 — but check the output-count logic)? Does the check compare the full Value (lovelace + all assets) or only lovelace?
+- state owner == policy owner: where exactly is this checked (wallet run? state run? admin run? recovery?)? Is there a branch where the state output's owner can be changed without the check? Can the state datum's owner_pkh be set to the AGENT (not the policy owner) in any accepted transition, and what would that enable?
+- spend > 0: is the check on the same `spend` value that the outputs enforce? Is `spend` computed from outputs the validator constrains, or from a datum field the redeemer can lie about? Check for integer edge cases (overflow is not possible in Aiken Int, but check negative/zero boundaries in every branch).
+
+TRUST MODEL (verified, do not re-litigate): the agent holds its own key and can submit arbitrary transactions; it CANNOT sign as the owner. The owner is trusted but can be tricked into co-signing one transaction (e.g. an emergency freeze). Outsiders hold no keys. An error needing the owner key alone is at most Medium; an error needing both keys is Low unless it breaks accounting invariants; an error the agent alone can trigger is High/Critical depending on impact (drain, cap bypass, accounting corruption).
+
+DO NOT RE-REPORT (already known, with verdicts — only report if you find a genuinely NEW angle or NEW evidence):
+- RT-01 CRITICAL (fixed + live-validated): forged SpendState without NFT resets window/cooldown/nonce. FIXED by the State NFT; RT-07 proved exactly one STATE UTXO exists on Preprod.
+- RT06-01 HIGH (fixed + live-validated): mixed redeemer (funds AgentSpend + state OwnerFreeze) bypasses accounting. FIXED by the redeemer lock + no_funds_spent; RT-07 proved the node rejects the exact L2a tx in 929 ms.
+- RT-01/RT-02 MEDIUM (known, open): cooldown bypass via backdated validity lower bound.
+- RT-01/RT-03 LOW (fixed by the fix): admin_transition did not conserve state lovelace — now full-value conservation.
+- RT-01/RT-04 INFO: datum owner_pkh never authenticated against policy (partially addressed by the state-owner check).
+- RT-01/RT-05 INFO: destination/cap/mint/ADA-only checks only in the wallet run.
+- RT-01/RT-06 INFO: negative window_ms silently disables the window cap (owner-writable only).
+- RT-01/RT-07 INFO (fixed by the fix): zero-lovelace spend advances nonce — now spend > 0.
+- RT-02 concurrency: every race resolves to exactly one winner on-chain; stale-UTXO collateral failures are infra, not validator.
+- RT-03 agent (RT03-01..07): malformed-address unstructured errors, min-ADA floor unchecked pre-build, stale collateral, wall-clock vs tip-anchored cooldown, slotToPosixMs ~19d wrong, ambiguous-submit duplicate wallets, inert memos.
+- RT-04 network (R4-01..08): CLI false rejection after 60s, submitTxWithRetry throws on landed tx, empty read = "not initialised", stale UTXO undetectable at read layer, 429/500 not retried, monitor no dedup/ordering, crash loses monitor state, shared-address contention.
+- RT-05 lifecycle (RT-05-01..07): pre-signed recovery invalidation, identical-bytes resubmit contention, datum-less funding strands funds, wrong-datum funding strands + phantom state, recovery ignores expiry by design, Koios ~75s lag, lost-response ambiguity.
+- RT-06 Luna live (M1/M3/M4): monitor recorded a real 6M spend as 0, ambiguous submit + blind second client double-paid 4M, fabricated spend_confirmed accepted.
+
+OUTPUT FORMAT (plain text, be exhaustive — detail is the point):
+For EACH finding:
+- Title + severity (Critical/High/Medium/Low/Info) + one-line severity justification.
+- Exact location: file:line (and function name).
+- The exact code: quote the check / helper / dispatch lines.
+- Reproduction sketch: concrete transaction shape (inputs, redeemers, datums, outputs, who signs) and the concrete bad outcome (amounts where possible).
+- Preconditions: keys needed, state needed, policy params needed.
+- Status: HYPOTHESIS (needs mock/live confirmation — say which) or PROVEN BY CODE READING (quote the lines that prove it).
+- If you checked an angle and it HOLDS, say so in one line under "Defences that held" (with the file:line that makes it hold).
+Do NOT inflate severity. A finding without a concrete reproduction sketch is not a finding. If you find nothing new, say so explicitly and list the angles you traced.
+Write your report in neutral code-review language: use 'reproduction sketch', 'logic error', 'incorrect state'.

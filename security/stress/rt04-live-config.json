@@ -1,0 +1,25 @@
+{
+  "config": {
+    "network": "Preprod",
+    "sentinelAddress": "addr_test1wq6m5uwluu3fnqf67g7t500msj0jhy3vyj9hcvyq3fdv8yg2m4tdt",
+    "policyAddress": "addr_test1qzlljnruv93lchx9saq8fy7hhs6k0v90mt70dezfvujsj3e5wnruztfmfjnuc04uldgsxaxlhsen0fmunr39f663s0dqy2ysz9",
+    "policyNft": {
+      "policyId": "1de49e345826992bfc79dac86c0461848513f781c753ea255218826c",
+      "assetNameHex": "53454e54494e454c"
+    }
+  },
+  "policy": {
+    "ownerPkh": "bff94c7c6163fc5cc587407493d7bc3567b0afdafcf6e44967250947",
+    "agentPkh": "500bf88425aa607601fed07d460ea850ec7681942ab19e12304ea6ae",
+    "maxTxLovelace": "5000000",
+    "maxWindowSpending": "20000000",
+    "allowedDestinations": [
+      "bff94c7c6163fc5cc587407493d7bc3567b0afdafcf6e44967250947"
+    ],
+    "allowedAssetPolicies": [],
+    "agentExpiryMs": 1796635775407,
+    "cooldownMs": 0,
+    "windowMs": 86400000,
+    "policyVersion": 1
+  }
+}

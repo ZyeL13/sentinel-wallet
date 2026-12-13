@@ -1,0 +1,24 @@
+You are a careful code reviewer reading Aiken (PlutusV3) smart contract code. Your job is to describe exactly what the code requires — not style, not generic best practice. REVIEW ONLY — do not modify any file.
+
+Working directory is the repo root of the Sentinel Wallet. Read the code with your file tools.
+
+SCOPE (hard rule): read ONLY files under /home/hatch/workspace/sentinel-wallet/ — contracts/, packages/, security/stress/, examples/. Never read, glob, grep, or search outside that directory. Do not look for AGENTS.md, README files outside the repo, or any file above the repo root. If a tool call is rejected for permissions, skip that call and continue — do not stop.
+
+YOUR TASK (factual code reading only — no speculation about consequences, no severity ratings, no recommendations):
+Read contracts/validators/sentinel.ak in full, focusing on admin_transition and owner_recover and every helper they call. Also read packages/sdk/src/txbuild.ts for how the freeze and recovery transactions are built, and security/stress/stress_tests.ak for the mock transactions.
+
+Produce a precise, line-cited inventory:
+1. admin_transition inputs: list every requirement on the transaction's inputs in admin_transition — which inputs are selected by which helper, what each helper requires of them (address, datum shape, value), and what happens if there are zero or two matching inputs. Quote file:line.
+2. admin_transition outputs: list every requirement on the state continuation output (address, datum fields, value) — and state whether the value comparison covers lovelace only or the full value (lovelace + all other assets). Quote file:line.
+3. admin_transition datum fields: for EACH field of the SpendState datum, state the exact requirement relating the input datum's value to the output datum's value (equality, +1, flipped, or unconstrained). Quote file:line.
+4. admin_transition authorization: quote the exact signature requirement (which key hash, from which datum, checked against what list). Quote file:line.
+5. admin_transition and funds: quote the exact expression that restricts funds inputs in an admin transaction, and state precisely which inputs it counts (which helper, which datum shapes). Quote file:line.
+6. admin_transition and mint: quote every mint-related requirement in admin_transition. Quote file:line.
+7. owner_recover inputs: list every requirement on the transaction's inputs in owner_recover — which inputs it reads, what datum shape it requires, and whether it requires a state input or a policy reference input at all. Quote file:line.
+8. owner_recover outputs: quote the exact requirement on external outputs (which outputs are selected, what address shape they must have, what key hash they must match, where that key hash comes from). Quote file:line.
+9. owner_recover authorization: quote the exact signature requirement and where the required key hash comes from. Quote file:line.
+10. owner_recover and mint / expiry / frozen state: quote every requirement (or absence) regarding the mint field, the policy expiry, and the frozen flag. Quote file:line.
+11. Dispatch: quote the spend handler's dispatch table — for each (datum shape, redeemer) pair, which function runs, and what happens for pairs not listed. Quote file:line.
+12. For each item above where a field or value is UNCONSTRAINED (the code never compares it), say so explicitly in one line with the field name and the function name.
+
+OUTPUT FORMAT: plain text, numbered sections matching the 12 items above. Each claim must carry a file:line citation and a short exact code quote. Do not add severity ratings, do not describe how anyone might use a gap, do not suggest fixes. If a requirement does not exist, write "UNCONSTRAINED: <field> in <function>" with the citation of the function that omits it.

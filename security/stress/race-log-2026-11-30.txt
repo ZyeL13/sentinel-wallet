@@ -1,0 +1,141 @@
+RED TEAM 02 race harness — 2026-11-30T10:19:58.874Z
+[2026-11-30T10:19:58.939Z] run agent (fresh key, in-memory only): addr_test1qrm0ajk8nvg4ra9m5yzlxr8a33aw69z0gdvvjy8xh5ajydnc9pyv0c5tk37vtxjlt7eutf95pzkze7d9p9f9e3hld62s03hvly
+[2026-11-30T10:20:28.299Z] agent pre-split 22x5 tADA: 05621d67f56dce4df1627c2a57ef5b177815dc6ebe3f0d2eadf113af11db801c
+[2026-11-30T10:20:28.300Z] 
+===== A0. setup wallet A (100 tADA, cooldown 0, window 100 tADA) =====
+[2026-11-30T10:20:56.523Z] A setup: 56e7b5c44992967f6bd785ca7b5717275e298d0fbae6f8fbe48b1a11cfc1b1ac
+[2026-11-30T10:21:49.869Z] A funding 100000000 lovelace: 35458e348ced45d7e03aef0b31d9c0f26a7e3513043d33ed932f4efbceb89964
+[2026-11-30T10:21:51.218Z] RESULT (83s) sentinel addr_test1wrhhftn7fh4h9mg9dwtvd8jwfx4rl6lz68jgwv3fx9u7ugc5ayz5y nonce 0 windowSpend 0
+[2026-11-30T10:21:51.219Z] 
+===== S1. concurrent spends N=2,5,10,20 (1 tADA each) =====
+[2026-11-30T10:21:51.618Z] agent pool refreshed: 23 UTXOs >= 2000000
+[2026-11-30T10:21:52.741Z] wave N=2: snapshot nonce 0 windowSpend 0
+[2026-11-30T10:21:56.280Z] wave N=2: built 2 txs (build 198-1879ms each)
+[2026-11-30T10:22:01.915Z]   wave2#0: AMBIGUOUS submit (transport lost the response; fate resolved by chain state)
+[2026-11-30T10:22:16.062Z] wave N=2: submissions done in 19781ms — submitted 1, rejected-at-submit 0, ambiguous 1
+[2026-11-30T10:22:41.377Z] wave N=2: confirmed 1 (20d38300f15c8e3a620041ee70c8e2a459185c98f87643d5613924a466400364), unconfirmed 0
+[2026-11-30T10:22:42.611Z] wave N=2: chain state nonce 1 (was 0) windowSpend 1000000 (was 0) states=1
+[2026-11-30T10:22:43.313Z] agent pool refreshed: 23 UTXOs >= 2000000
+[2026-11-30T10:22:44.868Z] wave N=5: snapshot nonce 1 windowSpend 1000000
+[2026-11-30T10:22:49.542Z] wave N=5: built 5 txs (build 114-767ms each)
+[2026-11-30T10:22:56.612Z]   wave5#1: AMBIGUOUS submit (transport lost the response; fate resolved by chain state)
+[2026-11-30T10:23:04.138Z] wave N=5: submissions done in 14596ms — submitted 1, rejected-at-submit 3, ambiguous 1
+[2026-11-30T10:23:04.138Z]   #2 rejected at submit: {"data":"Something went wrong","headers":{"transfer-encoding":"chunked","date":"Mon, 30 Nov 2026 10:23:05 GMT","content-type":"text/plain; charset=utf-8","access-control-allow-origin":"*","vary":"Origin","access-control-allow-headers":"Content-Type, Accept, Authorization","access-control-allow-metho
+[2026-11-30T10:23:04.138Z]   #3 rejected at submit: {"data":{"contents":{"contents":{"contents":{"era":"ShelleyBasedEraConway","error":["ConwayUtxowFailure (UtxoFailure (BadInputsUTxO (NonEmptySet (fromList [TxIn (TxId {unTxId = SafeHash \"20d38300f15c8e3a620041ee70c8e2a459185c98f87643d5613924a466400364\"}) (TxIx {unTxIx = 1}),TxIn (TxId {unTxId = Sa
+[2026-11-30T10:23:04.138Z]   #4 rejected at submit: {"data":{"contents":{"contents":{"contents":{"era":"ShelleyBasedEraConway","error":["ConwayUtxowFailure (UtxoFailure (BadInputsUTxO (NonEmptySet (fromList [TxIn (TxId {unTxId = SafeHash \"20d38300f15c8e3a620041ee70c8e2a459185c98f87643d5613924a466400364\"}) (TxIx {unTxIx = 1}),TxIn (TxId {unTxId = Sa
+[2026-11-30T10:23:04.432Z] wave N=5: confirmed 1 (45b6120b1e1f749995a3b906079b53bc62ad1aeaa555b975f110d81022baf0dd), unconfirmed 0
+[2026-11-30T10:23:05.298Z] wave N=5: chain state nonce 2 (was 1) windowSpend 2000000 (was 1000000) states=1
+[2026-11-30T10:23:05.723Z] agent pool refreshed: 23 UTXOs >= 2000000
+[2026-11-30T10:23:07.350Z] wave N=10: snapshot nonce 2 windowSpend 2000000
+[2026-11-30T10:23:15.420Z] wave N=10: built 10 txs (build 114-380ms each)
+[2026-11-30T10:23:23.928Z]   wave10#4: AMBIGUOUS submit (transport lost the response; fate resolved by chain state)
+[2026-11-30T10:23:23.990Z]   wave10#8: AMBIGUOUS submit (transport lost the response; fate resolved by chain state)
+[2026-11-30T10:23:25.581Z] wave N=10: submissions done in 10161ms — submitted 1, rejected-at-submit 7, ambiguous 2
+[2026-11-30T10:23:25.581Z]   #1 rejected at submit: {"data":{"contents":{"contents":{"contents":{"era":"ShelleyBasedEraConway","error":["ConwayUtxowFailure (UtxoFailure (BadInputsUTxO (NonEmptySet (fromList [TxIn (TxId {unTxId = SafeHash \"45b6120b1e1f749995a3b906079b53bc62ad1aeaa555b975f110d81022baf0dd\"}) (TxIx {unTxIx = 1}),TxIn (TxId {unTxId = Sa
+[2026-11-30T10:23:25.581Z]   #2 rejected at submit: {"data":{"contents":{"contents":{"contents":{"era":"ShelleyBasedEraConway","error":["ConwayUtxowFailure (UtxoFailure (BadInputsUTxO (NonEmptySet (fromList [TxIn (TxId {unTxId = SafeHash \"45b6120b1e1f749995a3b906079b53bc62ad1aeaa555b975f110d81022baf0dd\"}) (TxIx {unTxIx = 1}),TxIn (TxId {unTxId = Sa
+[2026-11-30T10:23:25.581Z]   #3 rejected at submit: {"data":{"contents":{"contents":{"contents":{"era":"ShelleyBasedEraConway","error":["ConwayUtxowFailure (UtxoFailure (BadInputsUTxO (NonEmptySet (fromList [TxIn (TxId {unTxId = SafeHash \"45b6120b1e1f749995a3b906079b53bc62ad1aeaa555b975f110d81022baf0dd\"}) (TxIx {unTxIx = 1}),TxIn (TxId {unTxId = Sa
+[2026-11-30T10:23:25.581Z]   #5 rejected at submit: {"data":{"contents":{"contents":{"contents":{"era":"ShelleyBasedEraConway","error":["ConwayUtxowFailure (UtxoFailure (BadInputsUTxO (NonEmptySet (fromList [TxIn (TxId {unTxId = SafeHash \"45b6120b1e1f749995a3b906079b53bc62ad1aeaa555b975f110d81022baf0dd\"}) (TxIx {unTxIx = 1}),TxIn (TxId {unTxId = Sa
+[2026-11-30T10:23:25.581Z]   #6 rejected at submit: {"data":"Something went wrong","headers":{"transfer-encoding":"chunked","date":"Mon, 30 Nov 2026 10:23:19 GMT","content-type":"text/plain; charset=utf-8","access-control-allow-origin":"*","vary":"Origin","access-control-allow-headers":"Content-Type, Accept, Authorization","access-control-allow-metho
+[2026-11-30T10:23:25.581Z]   #7 rejected at submit: {"data":"Something went wrong","headers":{"transfer-encoding":"chunked","date":"Mon, 30 Nov 2026 10:23:19 GMT","content-type":"text/plain; charset=utf-8","access-control-allow-origin":"*","vary":"Origin","access-control-allow-headers":"Content-Type, Accept, Authorization","access-control-allow-metho
+[2026-11-30T10:23:25.581Z]   #9 rejected at submit: {"data":"Something went wrong","headers":{"transfer-encoding":"chunked","date":"Mon, 30 Nov 2026 10:23:26 GMT","content-type":"text/plain; charset=utf-8","access-control-allow-origin":"*","vary":"Origin","access-control-allow-headers":"Content-Type, Accept, Authorization","access-control-allow-metho
+[2026-11-30T10:23:25.946Z] wave N=10: confirmed 1 (17143a56c6d3b1f7cb0114b1abf14260938e1b3d2f3a6fb526b9246f2a357d31), unconfirmed 0
+[2026-11-30T10:23:26.925Z] wave N=10: chain state nonce 3 (was 2) windowSpend 3000000 (was 2000000) states=1
+[2026-11-30T10:23:27.617Z] agent pool refreshed: 23 UTXOs >= 2000000
+[2026-11-30T10:23:28.591Z] wave N=20: snapshot nonce 3 windowSpend 3000000
+[2026-11-30T10:23:45.509Z] wave N=20: built 20 txs (build 97-468ms each)
+[2026-11-30T10:23:50.532Z]   wave20#1: AMBIGUOUS submit (transport lost the response; fate resolved by chain state)
+[2026-11-30T10:23:50.532Z]   wave20#2: AMBIGUOUS submit (transport lost the response; fate resolved by chain state)
+[2026-11-30T10:23:50.533Z]   wave20#3: AMBIGUOUS submit (transport lost the response; fate resolved by chain state)
+[2026-11-30T10:23:50.533Z]   wave20#4: AMBIGUOUS submit (transport lost the response; fate resolved by chain state)
+[2026-11-30T10:23:50.533Z]   wave20#5: AMBIGUOUS submit (transport lost the response; fate resolved by chain state)
+[2026-11-30T10:23:50.534Z]   wave20#6: AMBIGUOUS submit (transport lost the response; fate resolved by chain state)
+[2026-11-30T10:23:50.534Z]   wave20#7: AMBIGUOUS submit (transport lost the response; fate resolved by chain state)
+[2026-11-30T10:23:50.534Z]   wave20#8: AMBIGUOUS submit (transport lost the response; fate resolved by chain state)
+[2026-11-30T10:23:50.535Z]   wave20#9: AMBIGUOUS submit (transport lost the response; fate resolved by chain state)
+[2026-11-30T10:23:50.535Z]   wave20#10: AMBIGUOUS submit (transport lost the response; fate resolved by chain state)
+[2026-11-30T10:23:50.535Z]   wave20#11: AMBIGUOUS submit (transport lost the response; fate resolved by chain state)
+[2026-11-30T10:23:50.536Z]   wave20#12: AMBIGUOUS submit (transport lost the response; fate resolved by chain state)
+[2026-11-30T10:23:50.536Z]   wave20#13: AMBIGUOUS submit (transport lost the response; fate resolved by chain state)
+[2026-11-30T10:23:50.536Z]   wave20#14: AMBIGUOUS submit (transport lost the response; fate resolved by chain state)
+[2026-11-30T10:23:50.537Z]   wave20#15: AMBIGUOUS submit (transport lost the response; fate resolved by chain state)
+[2026-11-30T10:23:50.537Z]   wave20#16: AMBIGUOUS submit (transport lost the response; fate resolved by chain state)
+[2026-11-30T10:23:50.537Z]   wave20#17: AMBIGUOUS submit (transport lost the response; fate resolved by chain state)
+[2026-11-30T10:23:50.537Z]   wave20#18: AMBIGUOUS submit (transport lost the response; fate resolved by chain state)
+[2026-11-30T10:23:50.538Z]   wave20#19: AMBIGUOUS submit (transport lost the response; fate resolved by chain state)
+[2026-11-30T10:23:50.538Z] wave N=20: submissions done in 5029ms — submitted 1, rejected-at-submit 0, ambiguous 19
+[2026-11-30T10:23:54.206Z] wave N=20: confirmed 1 (b1276e5931a0c2d7bd840c796b61a6f180b8c3a0a457035b3940ec91bc83833d), unconfirmed 0
+[2026-11-30T10:23:55.906Z] wave N=20: chain state nonce 4 (was 3) windowSpend 4000000 (was 3000000) states=1
+[2026-11-30T10:23:55.906Z] RESULT (125s) N=2: submitted 1, confirmed 1, rejected 0, unconfirmed 0, winner 20d38300f15c confirmMs 25315 | N=5: submitted 1, confirmed 1, rejected 3, unconfirmed 0, winner 45b6120b1e1f confirmMs 293 | N=10: submitted 1, confirmed 1, rejected 7, unconfirmed 0, winner 17143a56c6d3 confirmMs 364 | N=20: submitted 1, confirmed 1, rejected 0, unconfirmed 0, winner b1276e5931a0 confirmMs 3668
+[2026-11-30T10:23:55.906Z] 
+===== S2. two spends from the same state UTXO (1 vs 2 tADA) =====
+[2026-11-30T10:23:56.377Z] agent pool refreshed: 23 UTXOs >= 2000000
+[2026-11-30T10:25:18.723Z] S2: confirmed 1 (bc3d0ca9a6776b884d22168ca923b04761958ea1f337568944862dcaac0b4cef), unconfirmed 0, nonce 4->5, owner balance delta 1000000 lovelace
+[2026-11-30T10:25:18.723Z] RESULT (83s) winner bc3d0ca9a6776b884d22168ca923b04761958ea1f337568944862dcaac0b4cef (1000000 lovelace); loser rejected
+[2026-11-30T10:25:18.723Z] 
+===== S8. two agent clients, same funds UTXO (+ wrong-key variant) =====
+[2026-11-30T10:25:18.991Z] agent pool refreshed: 23 UTXOs >= 2000000
+[2026-11-30T10:26:40.853Z] S8: confirmed 1, nonce 5->6
+[2026-11-30T10:27:03.449Z] S8 wrong-key: REJECTED_AT_SUBMIT — {"data":{"contents":{"contents":{"contents":{"era":"ShelleyBasedEraConway","error":["ConwayUtxowFailure (MissingVKeyWitnessesUTXOW (NonEmptySet (fromList [KeyHash {unKeyHash = \"f6fecac79b1151f4bba105f30cfd8c7aed144f4358c910e6bd3b2236\"}])))"],"kind":"ShelleyTxValidationError"},"tag":"TxValidationEr hash -
+[2026-11-30T10:27:04.925Z] RESULT (106s) two clients: 1 confirmed; wrong-key: REJECTED_AT_SUBMIT
+[2026-11-30T10:27:04.925Z] 
+===== S9. repeated submission of one confirmed spend (3x resubmit) =====
+[2026-11-30T10:27:05.595Z] agent pool refreshed: 23 UTXOs >= 2000000
+[2026-11-30T10:28:05.194Z] S9 resubmit#1: REJECTED_AT_SUBMIT — {"data":{"contents":{"contents":{"contents":{"era":"ShelleyBasedEraConway","error":["ConwayMempoolFailure \"All inputs are spent. Transaction has probably already been included\""],"kind":"ShelleyTxValidationError"},"tag":"TxValidationErrorInCardanoMode"},"tag":"TxCmdTxSubmitValidationError"},"tag": hash -
+[2026-11-30T10:28:05.595Z] S9 resubmit#2: REJECTED_AT_SUBMIT — {"data":{"contents":{"contents":{"contents":{"era":"ShelleyBasedEraConway","error":["ConwayMempoolFailure \"All inputs are spent. Transaction has probably already been included\""],"kind":"ShelleyTxValidationError"},"tag":"TxValidationErrorInCardanoMode"},"tag":"TxCmdTxSubmitValidationError"},"tag": hash -
+[2026-11-30T10:28:05.936Z] S9 resubmit#3: REJECTED_AT_SUBMIT — {"data":{"contents":{"contents":{"contents":{"era":"ShelleyBasedEraConway","error":["ConwayMempoolFailure \"All inputs are spent. Transaction has probably already been included\""],"kind":"ShelleyTxValidationError"},"tag":"TxValidationErrorInCardanoMode"},"tag":"TxCmdTxSubmitValidationError"},"tag": hash -
+[2026-11-30T10:28:07.582Z] RESULT (63s) original cd9621d8ba00d87cd4eed48ea4d4886e7dcc4d13cb88dd0babacb681d828a5bb confirmed once; resubmits: REJECTED_AT_SUBMIT, REJECTED_AT_SUBMIT, REJECTED_AT_SUBMIT; nonce stable at 7
+[2026-11-30T10:28:07.583Z] 
+===== S10. stale UTXO snapshot after another tx confirms =====
+[2026-11-30T10:28:07.827Z] agent pool refreshed: 23 UTXOs >= 2000000
+[2026-11-30T10:28:47.457Z] S10: fresh spend confirmed (nonce 7->8); now submitting the stale-built tx
+[2026-11-30T10:28:48.088Z] S10 stale submit: REJECTED_AT_SUBMIT — {"data":{"contents":{"contents":{"contents":{"era":"ShelleyBasedEraConway","error":["ConwayUtxowFailure (UtxoFailure (BadInputsUTxO (NonEmptySet (fromList [TxIn (TxId {unTxId = SafeHash \"cd9621d8ba00d87cd4eed48ea4d4886e7dcc4d13cb88dd0babacb681d828a5bb\"}) (TxIx {unTxIx = 1}),TxIn (TxId {unTxId = Sa hash -
+[2026-11-30T10:28:48.813Z] RESULT (41s) stale spend: REJECTED_AT_SUBMIT; chain nonce stayed 8
+[2026-11-30T10:28:48.814Z] 
+===== A-monitor. monitor snapshot vs chain (wallet A) =====
+[2026-11-30T10:28:50.093Z] monitor: spendsConfirmed 8 windowSpend 8000000 nonce 8 frozen false
+[2026-11-30T10:28:50.093Z] chain:   nonce 8 windowSpend 8000000 frozen false
+[2026-11-30T10:28:50.093Z] RESULT (1s) consistent
+[2026-11-30T10:28:50.093Z] 
+===== A-blindspot. second-client spend invisible to a single-client monitor =====
+[2026-11-30T10:28:50.352Z] agent pool refreshed: 23 UTXOs >= 2000000
+[2026-11-30T10:29:11.738Z] blind monitor: spendsConfirmed 0 nonce null (saw nothing)
+[2026-11-30T10:29:11.738Z] chain after other-client spend: nonce 9 windowSpend 9000000
+[2026-11-30T10:29:11.738Z] !!! MONITOR BLIND SPOT CONFIRMED: single-client monitor is stale vs chain
+[2026-11-30T10:29:11.738Z] RESULT (22s) blind spot demonstrated
+[2026-11-30T10:29:11.738Z] SKIPPED (focus): B0. setup wallet B (20 tADA)
+[2026-11-30T10:29:11.738Z] SKIPPED (focus): S3. spend built before freeze, submitted after freeze confirms
+[2026-11-30T10:29:11.738Z] SKIPPED (focus): S4. spend submitted while freeze tx is pending (race, 2 cycles)
+[2026-11-30T10:29:11.738Z] SKIPPED (focus): C0. setup wallet C (20 tADA)
+[2026-11-30T10:29:11.738Z] SKIPPED (focus): S5. policy update racing with agent spend
+[2026-11-30T10:29:11.738Z] SKIPPED (focus): D0. setup wallet D (20 tADA)
+[2026-11-30T10:29:11.738Z] SKIPPED (focus): S6. recovery racing with agent spend
+[2026-11-30T10:29:11.738Z] SKIPPED (focus): S7. two recovery attempts from the same snapshot
+[2026-11-30T10:29:11.738Z] 
+===== Z. cleanup — recover remaining funds from all wallets =====
+[2026-11-30T10:29:40.815Z] A cleanup recovery: 52dcc63e735c8e61e02cf69befbf8ed686cbdc8aa74039994a169dea9d8f9ca4
+[2026-11-30T10:29:42.501Z] A cleanup: recovered 91000000; remaining: 1 state UTXO(s) 2000000 lovelace, 0 funds UTXO(s)
+[2026-11-30T10:30:00.849Z] agent sweep 113484561 lovelace to owner: 42bc05d386448d36493f32f0f8ac5ae4b368d7d79028f0bdf891dab47a0b273f
+[2026-11-30T10:30:00.850Z] RESULT (49s) cleanup attempted for A, B, C, D
+[2026-11-30T10:30:00.850Z] 
+===== SUMMARY =====
+[2026-11-30T10:30:00.850Z] PASS  A0. setup wallet A (100 tADA, cooldown 0, window 100 tADA)  sentinel addr_test1wrhhftn7fh4h9mg9dwtvd8jwfx4rl6lz68jgwv3fx9u7ugc5ayz5y nonce 0 windowSpend 0
+[2026-11-30T10:30:00.850Z] PASS  S1. concurrent spends N=2,5,10,20 (1 tADA each)  N=2: submitted 1, confirmed 1, rejected 0, unconfirmed 0, winner 20d38300f15c confirmMs 25315 | N=5: submitted 1, confirmed 1, rejected 3, unconfirmed 0, winner 45b6120b1e1f confirmMs 293 | N=10: submitted 1, confirmed 1, rejected 7, unconfirmed 0, winner 17143a56c6d3 confirmMs 364 | N=20: submitted 1, confirmed 1, rejected 0, unconfirmed 0, winner b1276e5931a0 confirmMs 3668
+[2026-11-30T10:30:00.850Z] PASS  S2. two spends from the same state UTXO (1 vs 2 tADA)  winner bc3d0ca9a6776b884d22168ca923b04761958ea1f337568944862dcaac0b4cef (1000000 lovelace); loser rejected
+[2026-11-30T10:30:00.850Z] PASS  S8. two agent clients, same funds UTXO (+ wrong-key variant)  two clients: 1 confirmed; wrong-key: REJECTED_AT_SUBMIT
+[2026-11-30T10:30:00.850Z] PASS  S9. repeated submission of one confirmed spend (3x resubmit)  original cd9621d8ba00d87cd4eed48ea4d4886e7dcc4d13cb88dd0babacb681d828a5bb confirmed once; resubmits: REJECTED_AT_SUBMIT, REJECTED_AT_SUBMIT, REJECTED_AT_SUBMIT; nonce stable at 7
+[2026-11-30T10:30:00.850Z] PASS  S10. stale UTXO snapshot after another tx confirms  stale spend: REJECTED_AT_SUBMIT; chain nonce stayed 8
+[2026-11-30T10:30:00.852Z] PASS  A-monitor. monitor snapshot vs chain (wallet A)  consistent
+[2026-11-30T10:30:00.852Z] PASS  A-blindspot. second-client spend invisible to a single-client monitor  blind spot demonstrated
+[2026-11-30T10:30:00.852Z] PASS  B0. setup wallet B (20 tADA)  skipped by focus
+[2026-11-30T10:30:00.852Z] PASS  S3. spend built before freeze, submitted after freeze confirms  skipped by focus
+[2026-11-30T10:30:00.852Z] PASS  S4. spend submitted while freeze tx is pending (race, 2 cycles)  skipped by focus
+[2026-11-30T10:30:00.852Z] PASS  C0. setup wallet C (20 tADA)  skipped by focus
+[2026-11-30T10:30:00.852Z] PASS  S5. policy update racing with agent spend  skipped by focus
+[2026-11-30T10:30:00.853Z] PASS  D0. setup wallet D (20 tADA)  skipped by focus
+[2026-11-30T10:30:00.853Z] PASS  S6. recovery racing with agent spend  skipped by focus
+[2026-11-30T10:30:00.853Z] PASS  S7. two recovery attempts from the same snapshot  skipped by focus
+[2026-11-30T10:30:00.853Z] PASS  Z. cleanup — recover remaining funds from all wallets  cleanup attempted for A, B, C, D
+[2026-11-30T10:30:00.853Z] TX LEDGER: 49 txs — {"AMBIGUOUS_SUBMIT":23,"CONFIRMED":9,"REJECTED_AT_SUBMIT":17}
+[2026-11-30T10:30:00.853Z] POLICY VIOLATIONS: 1
+[2026-11-30T10:30:00.853Z]   - A-blindspot: a monitor observing only one client misses spends confirmed by other clients (blind nonce=null vs chain 9)
+[2026-11-30T10:30:00.853Z] 1 POLICY VIOLATION(S) — see above

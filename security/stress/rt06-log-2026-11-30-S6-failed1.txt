@@ -1,0 +1,64 @@
+RED TEAM 06 Luna live scenarios — 2026-11-30T12:28:58.302Z
+[2026-11-30T12:28:58.362Z] run agent (fresh key, in-memory only): addr_test1qrt87v2fcjxg7gh9s7vehwcjyy4pmwehtrtzr5tj7xvag09qm4phv07xeggvjfeq0dxp5nkyaxj44mrudv3n59yq8vrsds9p9u
+[2026-11-30T12:29:07.895Z] agent pre-split 22x5 tADA: 613ab7a3568ec0a3f77ce9c12f7bf6b717cf9660122a1ceb8697adebe24b1633
+[2026-11-30T12:29:07.896Z] SKIPPED (focus): L1a
+[2026-11-30T12:29:07.896Z] SKIPPED (focus): L1b
+[2026-11-30T12:29:07.896Z] SKIPPED (focus): L1c
+[2026-11-30T12:29:07.896Z] SKIPPED (focus): L1d
+[2026-11-30T12:29:07.896Z] SKIPPED (focus): L2a
+[2026-11-30T12:29:07.896Z] SKIPPED (focus): L2b
+[2026-11-30T12:29:07.896Z] SKIPPED (focus): L2c
+[2026-11-30T12:29:07.896Z] SKIPPED (focus): L3a
+[2026-11-30T12:29:07.896Z] SKIPPED (focus): L3b
+[2026-11-30T12:29:07.896Z] SKIPPED (focus): L3c
+[2026-11-30T12:29:07.896Z] SKIPPED (focus): L3d
+[2026-11-30T12:29:07.896Z] SKIPPED (focus): M1
+[2026-11-30T12:29:07.896Z] SKIPPED (focus): M2
+[2026-11-30T12:29:07.896Z] SKIPPED (focus): M3
+[2026-11-30T12:29:07.896Z] SKIPPED (focus): M4
+[2026-11-30T12:29:07.896Z] 
+===== S6a =====
+[2026-11-30T12:29:08.489Z] agent pool refreshed: 22 UTXOs >= 2000000
+[2026-11-30T12:29:09.062Z] SCENARIO ERROR: SKIPPED — wallet setup failed, nothing to race
+[2026-11-30T12:29:09.062Z] 
+===== S6b =====
+[2026-11-30T12:29:09.854Z] agent pool refreshed: 22 UTXOs >= 2000000
+[2026-11-30T12:29:10.792Z] SCENARIO ERROR: SKIPPED — wallet setup failed, nothing to race
+[2026-11-30T12:29:10.792Z] 
+===== S6c =====
+[2026-11-30T12:29:11.449Z] agent pool refreshed: 22 UTXOs >= 2000000
+[2026-11-30T12:29:11.450Z] SCENARIO ERROR: SKIPPED — wallet setup failed, nothing to race
+[2026-11-30T12:29:11.450Z] 
+===== S6d =====
+[2026-11-30T12:29:11.704Z] agent pool refreshed: 22 UTXOs >= 2000000
+[2026-11-30T12:29:11.705Z] SCENARIO ERROR: SKIPPED — wallet setup failed, nothing to race
+[2026-11-30T12:29:11.705Z] 
+===== S6e =====
+[2026-11-30T12:29:12.511Z] agent pool refreshed: 22 UTXOs >= 2000000
+[2026-11-30T12:29:13.078Z] SCENARIO ERROR: SKIPPED — wallet setup failed, nothing to race
+[2026-11-30T12:30:09.930Z] agent sweep 108000000 lovelace to owner: d01702e55eefaa93ab16825a198e9183a3f7e05b11343fc953ee50338de35f4c
+[2026-11-30T12:30:09.935Z] 
+===== SUMMARY =====
+[2026-11-30T12:30:09.935Z] PASS  L1a  skipped by focus
+[2026-11-30T12:30:09.935Z] PASS  L1b  skipped by focus
+[2026-11-30T12:30:09.935Z] PASS  L1c  skipped by focus
+[2026-11-30T12:30:09.935Z] PASS  L1d  skipped by focus
+[2026-11-30T12:30:09.935Z] PASS  L2a  skipped by focus
+[2026-11-30T12:30:09.935Z] PASS  L2b  skipped by focus
+[2026-11-30T12:30:09.935Z] PASS  L2c  skipped by focus
+[2026-11-30T12:30:09.935Z] PASS  L3a  skipped by focus
+[2026-11-30T12:30:09.935Z] PASS  L3b  skipped by focus
+[2026-11-30T12:30:09.935Z] PASS  L3c  skipped by focus
+[2026-11-30T12:30:09.935Z] PASS  L3d  skipped by focus
+[2026-11-30T12:30:09.935Z] PASS  M1  skipped by focus
+[2026-11-30T12:30:09.935Z] PASS  M2  skipped by focus
+[2026-11-30T12:30:09.935Z] PASS  M3  skipped by focus
+[2026-11-30T12:30:09.935Z] PASS  M4  skipped by focus
+[2026-11-30T12:30:09.935Z] ERROR  S6a  SKIPPED — wallet setup failed, nothing to race
+[2026-11-30T12:30:09.935Z] ERROR  S6b  SKIPPED — wallet setup failed, nothing to race
+[2026-11-30T12:30:09.935Z] ERROR  S6c  SKIPPED — wallet setup failed, nothing to race
+[2026-11-30T12:30:09.936Z] ERROR  S6d  SKIPPED — wallet setup failed, nothing to race
+[2026-11-30T12:30:09.936Z] ERROR  S6e  SKIPPED — wallet setup failed, nothing to race
+[2026-11-30T12:30:09.936Z] TX LEDGER: 0 txs — {}
+[2026-11-30T12:30:09.936Z] POLICY VIOLATIONS: 0
+[2026-11-30T12:30:09.936Z] NO POLICY VIOLATION OBSERVED

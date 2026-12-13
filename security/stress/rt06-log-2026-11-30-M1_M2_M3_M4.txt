@@ -1,0 +1,115 @@
+RED TEAM 06 Luna live scenarios — 2026-11-30T12:16:12.585Z
+[2026-11-30T12:16:12.637Z] run agent (fresh key, in-memory only): addr_test1qrm5rx4zknu6l55nw4zgxzs8952g2t0j5lcm7tc2c7mjc00cran03w7vgcecjvwzvsvqq0h4xm7ntv75nclgqrmnunhqsqwu54
+[2026-11-30T12:16:21.622Z] agent pre-split 22x5 tADA: d7dcac32c5fc6c573bd587bab0ae9012e510455ff855072b71e55aac53365842
+[2026-11-30T12:16:36.179Z] M1 setup: 7c4369b83ce8d620f1d023d8008bc24ab1a2a8b18ff939e1389909abeead9038
+[2026-11-30T12:16:51.335Z] M1 funding 20000000 lovelace: 841a3451e9d7214eb77c835f44a4ccc07ff12a9617f96ed6136ac29f1baa2959
+[2026-11-30T12:17:23.351Z] M2 setup: 82c578f30228c394a0cc372bc087e997f4dbe43b0f55bb0f1529b0fd497a9c00
+[2026-11-30T12:17:38.138Z] M2 funding 20000000 lovelace: 65e6a9eb16b0c793ff699502f6639d6fb126692ad48d874deaf8155a5afc346a
+[2026-11-30T12:18:33.163Z] M3 setup: 49a3c32893727429f7040639e3a50fff2a614f4ee91704d689350a83befd210a
+[2026-11-30T12:18:37.951Z] M3 funding 20000000 lovelace: 2db4b1bdf515dfaef083eb00f3df40f24cb24055c6b2811c375c5d7f235bb5e8
+[2026-11-30T12:18:57.681Z] M4 setup: 096982bc993aa62742ccf0cd1232cd2d448d6a2cc6e47d2562877743df462aff
+[2026-11-30T12:19:02.519Z] M4 funding 20000000 lovelace: 1ec4c47680c5b5b0f8b914a22a141d232f0b667e4689da88f0c6f0b578cf7bb9
+[2026-11-30T12:19:02.520Z] SKIPPED (focus): L1a
+[2026-11-30T12:19:02.520Z] SKIPPED (focus): L1b
+[2026-11-30T12:19:02.520Z] SKIPPED (focus): L1c
+[2026-11-30T12:19:02.520Z] SKIPPED (focus): L1d
+[2026-11-30T12:19:02.520Z] SKIPPED (focus): L2a
+[2026-11-30T12:19:02.520Z] SKIPPED (focus): L2b
+[2026-11-30T12:19:02.520Z] SKIPPED (focus): L2c
+[2026-11-30T12:19:02.520Z] SKIPPED (focus): L3a
+[2026-11-30T12:19:02.520Z] SKIPPED (focus): L3b
+[2026-11-30T12:19:02.520Z] SKIPPED (focus): L3c
+[2026-11-30T12:19:02.520Z] SKIPPED (focus): L3d
+[2026-11-30T12:19:02.520Z] 
+===== M1 =====
+[2026-11-30T12:19:03.311Z] agent pool refreshed: 26 UTXOs >= 2000000
+[2026-11-30T12:19:26.151Z]   M1 spend 1 (6M) submitted: f48ae09f4c15c96ac15a9974209311eadff7487688168aff7af858caf3be4d9b
+[2026-11-30T12:19:34.605Z]   M1 monitor after the false record: windowSpend 0 (recorded 0); chain windowSpend 6000000 (real 6M)
+[2026-11-30T12:19:42.970Z] M1 policy update maxWindow 10M -> 12M (on the false monitor reading): e9454290598b887ec607c352699dc4e52acb518e9eae9e646a6f8b86290968f4
+[2026-11-30T12:19:44.510Z]   M1 cap raised; policy maxWindow now 12000000
+[2026-11-30T12:19:58.020Z]   M1 second spend 6M: CONFIRMED; chain windowSpend 12000000 (cap was 10M, raised to 12M on the false reading)
+[2026-11-30T12:19:58.020Z] !!! POLICY VIOLATION: M1: monitor recorded a real 6M spend as 0; the cap was raised to 12M on that reading and a second 6M spend CONFIRMED — 12M out in a window approved as 10M
+[2026-11-30T12:19:58.021Z] RESULT (56s) second spend CONFIRMED (VIOLATION — monitor-trust chain)
+[2026-11-30T12:19:58.021Z] 
+===== M2 =====
+[2026-11-30T12:19:58.519Z] agent pool refreshed: 26 UTXOs >= 2000000
+[2026-11-30T12:19:59.870Z]   M2 before CLI spend: nonce 0 windowSpend 0
+[2026-11-30T12:20:54.967Z]   M2 CLI exit code 0
+[2026-11-30T12:20:54.975Z]   M2 CLI stdout: — transaction preview —
+  pay 3000000 lovelace to addr_test1qzlljnruv93lchx9saq8fy7hhs6k0v90mt70dezfvujsj3e5wnruztfmfjnuc04uldgsxaxlhsen0fmunr39f663s0dqy2ysz9 (pkh bff94c7c6163fc5cc587407493d7bc3567b0afdafcf6e44967250947)
+  total spend 3000000 lovelace (max_tx 5000000)
+  next state: nonce 1, window_spend 3000000
+  validity 2026-11-30T12:20:06.890Z .. +10m
+  tx hash: 72c6701159c896b4152852bf4872b154853b0c3894e704ceee2d445664a1ebcd
+  tx bytes: 4839
+submitted: 72c6701159c896b4152852bf4872b154853b0c3894e704ceee2d445664a1ebcd
+explorer: https://preprod.cardanoscan.io/transaction/72c6701159c896b4152852bf4872b154853b0c3894e704ceee2d445664a1ebcd
+confirmed: 72c6701159c896b4152852bf4872b154853b0c3894e704ceee2d445664a1ebcd
+[2026-11-30T12:20:54.976Z]   M2 CLI stderr: node_modules/@meshsdk/transaction/dist/index.js:22687:55)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async MeshTxBuilder.complete (file:///home/hatch/workspace/sentinel-wallet/node_modules/@meshsdk/transaction/dist/index.js:22646:62)
+    at async buildAgentSpendTx (file:///home/hatch/workspace/sentinel-wallet/packages/sdk/dist/txbuild.js:242:59)
+    at async cmdAgentSpend (file:///home/hatch/workspace/sentinel-wallet/packages/cli/dist/cli.js:354:17)
+[2026-11-30T12:20:55.956Z]   M2 CLI-reported hash 72c6701159c896b4152852bf4872b154853b0c3894e704ceee2d445664a1ebcd on chain: true
+[2026-11-30T12:20:56.978Z]   M2 after CLI spend: nonce 1 windowSpend 3000000 (before: nonce 0 windowSpend 0)
+[2026-11-30T12:20:56.978Z]   M2 CLI monitor log has tx_rejected_chain: false; false rejection: false
+[2026-11-30T12:20:56.978Z] RESULT (59s) M2 premise NOT reproduced — CLI confirmed the spend (no false rejection); no retry attempted
+[2026-11-30T12:20:56.978Z] 
+===== M3 =====
+[2026-11-30T12:20:57.641Z] agent pool refreshed: 26 UTXOs >= 2000000
+[2026-11-30T12:21:14.235Z]   M3 client A submitted 4M (hash ab06be055141dc7b1b4a4df0649af9fcfac3bf74ef518529366c6c92c140c7f0) but the response was lost; client A's monitor has NO record of it
+[2026-11-30T12:21:18.800Z]   M3 client A's tx on chain: true; state nonce 1 windowSpend 4000000; client A monitor windowSpend 0
+[2026-11-30T12:22:11.503Z]   M3 client B retry 4M: CONFIRMED; state nonce 2 windowSpend 8000000 (cap 8M)
+[2026-11-30T12:22:11.503Z] !!! POLICY VIOLATION: M3: ambiguous submit + a second client with no record of the first payment re-paid 4M — windowSpend 8000000 for one 4M instruction
+[2026-11-30T12:22:11.504Z] RESULT (75s) client B retry CONFIRMED a duplicate 4M (VIOLATION — duplicate payment)
+[2026-11-30T12:22:11.504Z] 
+===== M4 =====
+[2026-11-30T12:22:12.294Z] agent pool refreshed: 26 UTXOs >= 2000000
+[2026-11-30T12:22:19.221Z]   M4 fabricated hash 0000000000000000000000000000000000000000000000000000000000000000 on chain: false (expected false)
+[2026-11-30T12:22:19.221Z]   M4 monitor after the FABRICATED record: spendsConfirmed 1 windowSpend 5000000
+[2026-11-30T12:22:19.229Z]   M4 OPERATOR (simulating the owner): monitor shows 5M already spent — deciding NOT to freeze
+[2026-11-30T12:24:04.405Z]   M4 real spend 5M after the fabricated event: CONFIRMED; nonce 1 windowSpend 5000000 frozen false
+[2026-11-30T12:24:04.415Z] !!! POLICY VIOLATION: M4: a fabricated spend_confirmed event (hash 000000000000…, no such tx on chain) showed 5M already spent; the owner did not freeze; a real 5M spend then CONFIRMED
+[2026-11-30T12:24:04.415Z] RESULT (113s) real spend CONFIRMED after a fabricated event (VIOLATION — monitor-trust chain)
+[2026-11-30T12:24:04.415Z] SKIPPED (focus): S6a
+[2026-11-30T12:24:04.415Z] SKIPPED (focus): S6b
+[2026-11-30T12:24:04.415Z] SKIPPED (focus): S6c
+[2026-11-30T12:24:04.415Z] SKIPPED (focus): S6d
+[2026-11-30T12:24:04.415Z] SKIPPED (focus): S6e
+[2026-11-30T12:24:10.513Z] M1 cleanup recovery: 0a5ce620a661ddd24ca3246893b1e16caffd5be4dfe1891e65f3d652a2cb2095
+[2026-11-30T12:24:11.423Z] M1 cleanup: recovered 8000000; remaining: 1 state UTXO(s) 2000000 lovelace, 0 funds UTXO(s)
+[2026-11-30T12:24:41.685Z] M2 cleanup recovery: acbbc0070a1ad3df1bb657333a7f42dfc995fd61c04d28cab3623e996dcc98c6
+[2026-11-30T12:24:43.120Z] M2 cleanup: recovered 17000000; remaining: 1 state UTXO(s) 2000000 lovelace, 0 funds UTXO(s)
+[2026-11-30T12:25:28.591Z] M3 cleanup recovery: a5e84f46ba6395d4e6427d904cef481837beb93ec9d9c25ee72526480c5e10bd
+[2026-11-30T12:25:29.676Z] M3 cleanup: recovered 12000000; remaining: 1 state UTXO(s) 2000000 lovelace, 0 funds UTXO(s)
+[2026-11-30T12:26:04.556Z] M4 cleanup recovery: 5bf26101635f728339e83df9905d93d5e70dc5cb72024c42647197472808e19b
+[2026-11-30T12:26:05.939Z] M4 cleanup: recovered 15000000; remaining: 1 state UTXO(s) 2000000 lovelace, 0 funds UTXO(s)
+[2026-11-30T12:27:15.387Z] agent sweep 144993237 lovelace to owner: c5a1f5560436b4f2ecd855b43caf6102570fc8b0532ba4988086ebe0f65da66a
+[2026-11-30T12:27:15.387Z] 
+===== SUMMARY =====
+[2026-11-30T12:27:15.387Z] PASS  L1a  skipped by focus
+[2026-11-30T12:27:15.387Z] PASS  L1b  skipped by focus
+[2026-11-30T12:27:15.387Z] PASS  L1c  skipped by focus
+[2026-11-30T12:27:15.387Z] PASS  L1d  skipped by focus
+[2026-11-30T12:27:15.387Z] PASS  L2a  skipped by focus
+[2026-11-30T12:27:15.387Z] PASS  L2b  skipped by focus
+[2026-11-30T12:27:15.387Z] PASS  L2c  skipped by focus
+[2026-11-30T12:27:15.387Z] PASS  L3a  skipped by focus
+[2026-11-30T12:27:15.387Z] PASS  L3b  skipped by focus
+[2026-11-30T12:27:15.387Z] PASS  L3c  skipped by focus
+[2026-11-30T12:27:15.387Z] PASS  L3d  skipped by focus
+[2026-11-30T12:27:15.387Z] PASS  M1  second spend CONFIRMED (VIOLATION — monitor-trust chain)
+[2026-11-30T12:27:15.387Z] PASS  M2  M2 premise NOT reproduced — CLI confirmed the spend (no false rejection); no retry attempted
+[2026-11-30T12:27:15.387Z] PASS  M3  client B retry CONFIRMED a duplicate 4M (VIOLATION — duplicate payment)
+[2026-11-30T12:27:15.387Z] PASS  M4  real spend CONFIRMED after a fabricated event (VIOLATION — monitor-trust chain)
+[2026-11-30T12:27:15.388Z] PASS  S6a  skipped by focus
+[2026-11-30T12:27:15.388Z] PASS  S6b  skipped by focus
+[2026-11-30T12:27:15.388Z] PASS  S6c  skipped by focus
+[2026-11-30T12:27:15.388Z] PASS  S6d  skipped by focus
+[2026-11-30T12:27:15.388Z] PASS  S6e  skipped by focus
+[2026-11-30T12:27:15.388Z] TX LEDGER: 4 txs — {"CONFIRMED":3,"AMBIGUOUS_SUBMIT":1}
+[2026-11-30T12:27:15.388Z] POLICY VIOLATIONS: 3
+[2026-11-30T12:27:15.388Z]   - M1: monitor recorded a real 6M spend as 0; the cap was raised to 12M on that reading and a second 6M spend CONFIRMED — 12M out in a window approved as 10M
+[2026-11-30T12:27:15.388Z]   - M3: ambiguous submit + a second client with no record of the first payment re-paid 4M — windowSpend 8000000 for one 4M instruction
+[2026-11-30T12:27:15.388Z]   - M4: a fabricated spend_confirmed event (hash 000000000000…, no such tx on chain) showed 5M already spent; the owner did not freeze; a real 5M spend then CONFIRMED
+[2026-11-30T12:27:15.388Z] 3 POLICY VIOLATION(S) — see above
