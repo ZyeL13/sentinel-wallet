@@ -29,7 +29,8 @@ const TEST_MNEMONIC = [
 const POLICY_ID = "aa".repeat(28);
 const NAME_HEX = "53454e54494e454c";
 // Aiken-verified sentinel address for policy "aa"*28 / name "SENTINEL".
-const SENTINEL_ADDRESS = "addr_test1wr697l9kkgks6hf6rqr8altg09msjzl7fapcskn3yefpqucp620z2";
+// Re-derived after the RT-01/RT06-01 fix (new spend validator code).
+const SENTINEL_ADDRESS = "addr_test1wph70pxjss6a7xg7e44as26nslv66e7nhcw88fn097z2l5s7xz38y";
 const BLUEPRINT_PATH = new URL("../../../contracts/plutus.json", import.meta.url).pathname;
 
 let blueprint: Blueprint;

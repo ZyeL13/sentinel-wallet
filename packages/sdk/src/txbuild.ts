@@ -63,6 +63,10 @@ export const POLICY_UTXO_LOVELACE = 2_000_000n;
 export const SENTINEL_TOKEN_NAME = "SENTINEL";
 export const SENTINEL_TOKEN_NAME_HEX = "53454e54494e454c";
 
+/** State NFT ("STATE"): one-shot minted with the Policy NFT at setup. */
+export const STATE_TOKEN_NAME = "STATE";
+export const STATE_TOKEN_NAME_HEX = "5354415445";
+
 export interface Blueprint {
   spendCbor: string;
   mintCbor: string;
@@ -108,13 +112,14 @@ export function sentinelScript(
  *   rest, so calling it on Mesh's `applyParamsToScript` output (double
  *   wrapped) yields the hash of the single-wrapped script — the ledger id.
  * - Mesh and Aiken derive DIFFERENT policy ids for the same seed
- *   (test seed: Mesh 30dd58c8…, Aiken e91bbd49…). Cause: Mesh encodes the
- *   constructor param with an indefinite-length array (extra `ff` byte);
- *   Aiken uses definite length. Both decode to the same OutputReference
- *   and evaluate identically — the policy id simply follows whichever
- *   script bytes are submitted. The SDK always uses ITS OWN derived id
- *   (the script it submits), never Aiken's. Final proof is Preprod: read
- *   the policy id back from the chain after the mint lands.
+ *   (v3 measurement, test seed: Mesh 30dd58c8…, Aiken e91bbd49…).
+ *   Cause: Mesh encodes the constructor param with an indefinite-length
+ *   array (extra `ff` byte); Aiken uses definite length. Both decode to
+ *   the same OutputReference and evaluate identically — the policy id
+ *   simply follows whichever script bytes are submitted. The SDK always
+ *   uses ITS OWN derived id (the script it submits), never Aiken's.
+ *   Final proof is Preprod: read the policy id back from the chain
+ *   after the mint lands.
  */
 export function policyMintScript(
   blueprint: Blueprint,
@@ -326,10 +331,13 @@ export async function buildAgentSpendTx(
       ...nonLovelaceAssets(refs.walletUtxo),
     ])
     .txOutInlineDatumValue(walletDatum, "Mesh");
-  // Recreated state: same lovelace as the input state UTXO.
+  // Recreated state: same lovelace as the input state UTXO, plus all of
+  // its non-lovelace assets — the State NFT MUST be forwarded, or the
+  // validator's state-output NFT check rejects the spend (RT-01 fix).
   builder
     .txOut(sentinelAddress, [
       { unit: "lovelace", quantity: lovelaceOf(refs.stateUtxo).toString() },
+      ...nonLovelaceAssets(refs.stateUtxo),
     ])
     .txOutInlineDatumValue(stateDatumOut, "Mesh");
 
@@ -388,8 +396,12 @@ export async function buildFreezeTx(
     .requiredSignerHash(policy.ownerPkh)
     .selectUtxosFrom(input.ownerUtxos)
     .changeAddress(input.ownerAddress)
+    // Recreated state: same lovelace as the input state UTXO, plus all of
+    // its non-lovelace assets — the State NFT MUST be forwarded, or the
+    // admin transition's full-value conservation check rejects it (RT-03).
     .txOut(sentinelAddress, [
       { unit: "lovelace", quantity: lovelaceOf(input.stateUtxo).toString() },
+      ...nonLovelaceAssets(input.stateUtxo),
     ])
     .txOutInlineDatumValue(stateDatumOut, "Mesh");
   const txHex = opts.offline ? builder.completeSync() : await builder.complete();
@@ -448,8 +460,8 @@ export async function buildRecoverTx(
 }
 
 /**
- * Build the setup transaction: mint the Policy NFT and create the Policy
- * UTXO + Spending-State UTXO in one transaction.
+ * Build the setup transaction: mint the Policy NFT + State NFT and create
+ * the Policy UTXO + Spending-State UTXO in one transaction.
  *
  * `seedUtxo` is a key-locked UTXO of the owner that the mint policy spends
  * (one-shot binding). `policyUtxoLovelace` / `stateUtxoLovelace` are the
@@ -494,15 +506,25 @@ export async function buildSetupTx(
   };
   const stateDatum = encodeSentinelDatum({ kind: "SpendState", state: initialState });
   const nftUnit = `${policyId}${config.policyNft.assetNameHex}`;
+  const stateNftUnit = `${policyId}${STATE_TOKEN_NAME_HEX}`;
 
   const builder = newBuilder(config, opts.fetcher);
   builder
     // Spend the seed UTXO (one-shot mint binding).
     .txIn(...utxoToInput(input.seedUtxo))
-    // Mint exactly 1 Policy NFT (redeemer Void = Constr 0 []).
-    // mintPlutusScriptV3() must precede mint() — it marks the mint item Plutus.
+    // Mint exactly 1 Policy NFT + 1 State NFT (redeemer Void = Constr 0 []).
+    // The mint policy requires both in one transaction (one-shot dual
+    // mint); the State NFT goes to the Spending-State UTXO below.
+    // mintPlutusScriptV3() must precede mint() — it marks the mint item
+    // Plutus. Mesh queues ONE mint block per asset: each .mint() needs
+    // its own .mintingScript() + .mintRedeemerValue() (a second bare
+    // .mint() fails with "Missing mint script information").
     .mintPlutusScriptV3()
     .mint("1", policyId, config.policyNft.assetNameHex)
+    .mintingScript(mintScriptCbor)
+    .mintRedeemerValue(mConStr0([]), "Mesh", MINT_EX_UNITS)
+    .mintPlutusScriptV3()
+    .mint("1", policyId, STATE_TOKEN_NAME_HEX)
     .mintingScript(mintScriptCbor)
     .mintRedeemerValue(mConStr0([]), "Mesh", MINT_EX_UNITS)
     .txInCollateral(...utxoToInput(input.collateralUtxo))
@@ -515,9 +537,10 @@ export async function buildSetupTx(
       { unit: nftUnit, quantity: "1" },
     ])
     .txOutInlineDatumValue(policyDatum, "Mesh")
-    // Spending-state UTXO at the sentinel address.
+    // Spending-state UTXO at the sentinel address: min-ADA + 1 State NFT.
     .txOut(sentinelAddress, [
       { unit: "lovelace", quantity: stateUtxoLovelace.toString() },
+      { unit: stateNftUnit, quantity: "1" },
     ])
     .txOutInlineDatumValue(stateDatum, "Mesh");
   const txHex = opts.offline ? builder.completeSync() : await builder.complete();

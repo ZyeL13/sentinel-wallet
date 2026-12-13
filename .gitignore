@@ -8,3 +8,6 @@ build/
 .DS_Store
 .demo-keys/
 packages/agent-langchain/.demo-state.json
+
+# Throwaway Preprod wallet mnemonics — never commit
+*.mnemonic

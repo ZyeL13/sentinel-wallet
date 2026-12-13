@@ -7,8 +7,8 @@ use cardano/assets.{
   quantity_of, without_lovelace,
 }
 use cardano/transaction.{
-  Datum, InlineDatum, Input, NoDatum, Output, OutputReference, Transaction,
-  placeholder, resolve_input,
+  Datum, InlineDatum, Input, NoDatum, Output, OutputReference, Spend,
+  Transaction, placeholder, resolve_input,
 }
 
 /// Sentinel Wallet — spend validator for wallet funds AND spending state.
@@ -102,8 +102,10 @@ validator sentinel(policy_nft_policy: PolicyId, policy_nft_name: ByteArray) {
             agent_spend_state(tx, own_addr, policy_nft_policy, policy_nft_name)
           None -> fail
         }
-      OwnerFreeze -> admin_transition(tx, own_addr, datum, True)
-      OwnerUnfreeze -> admin_transition(tx, own_addr, datum, False)
+      OwnerFreeze ->
+        admin_transition(tx, own_addr, datum, True, policy_nft_policy)
+      OwnerUnfreeze ->
+        admin_transition(tx, own_addr, datum, False, policy_nft_policy)
       OwnerRecover ->
         when datum is {
           Some(WalletFunds { owner_pkh }) ->
@@ -178,75 +180,60 @@ fn as_sentinel_datum(d: Datum) -> Option<SentinelDatum> {
   }
 }
 
-fn is_state(d: SentinelDatum) -> Bool {
-  when d is {
-    SpendState { .. } -> True
-    WalletFunds { .. } -> False
-  }
-}
-
-/// SpendState datums on inputs paying to `own_addr`.
-fn state_inputs(tx: Transaction, own_addr: Address) -> List<SentinelDatum> {
-  tx.inputs
-    |> list.filter(fn(i) { i.output.address == own_addr })
-    |> list.filter_map(fn(i) { as_sentinel_datum(i.output.datum) })
-    |> list.filter(is_state)
-}
-
 /// WalletFunds inputs paying to `own_addr` (full inputs, for value checks).
 fn funds_inputs_full(tx: Transaction, own_addr: Address) -> List<Input> {
   tx.inputs
-    |> list.filter(fn(i) {
-      i.output.address == own_addr
-        && when as_sentinel_datum(i.output.datum) is {
-          Some(WalletFunds { .. }) -> True
-          _ -> False
-        }
-    })
+    |> list.filter(
+        fn(i) {
+          i.output.address == own_addr && when
+            as_sentinel_datum(i.output.datum)
+          is {
+            Some(WalletFunds { .. }) -> True
+            _ -> False
+          }
+        },
+      )
 }
 
 /// WalletFunds outputs paying to `own_addr` (the wallet change output).
 fn funds_outputs(tx: Transaction, own_addr: Address) -> List<Output> {
   tx.outputs
-    |> list.filter(fn(o) {
-      o.address == own_addr
-        && when as_sentinel_datum(o.datum) is {
-          Some(WalletFunds { .. }) -> True
-          _ -> False
-        }
-    })
+    |> list.filter(
+        fn(o) {
+          o.address == own_addr && when as_sentinel_datum(o.datum) is {
+            Some(WalletFunds { .. }) -> True
+            _ -> False
+          }
+        },
+      )
 }
 
 /// SpendState inputs paying to `own_addr` (full inputs, for value checks).
 fn state_inputs_full(tx: Transaction, own_addr: Address) -> List<Input> {
   tx.inputs
-    |> list.filter(fn(i) {
-      i.output.address == own_addr
-        && when as_sentinel_datum(i.output.datum) is {
-          Some(SpendState { .. }) -> True
-          _ -> False
-        }
-    })
+    |> list.filter(
+        fn(i) {
+          i.output.address == own_addr && when
+            as_sentinel_datum(i.output.datum)
+          is {
+            Some(SpendState { .. }) -> True
+            _ -> False
+          }
+        },
+      )
 }
 
 /// SpendState outputs paying to `own_addr` (full outputs, for value checks).
 fn state_outputs_full(tx: Transaction, own_addr: Address) -> List<Output> {
   tx.outputs
-    |> list.filter(fn(o) {
-      o.address == own_addr
-        && when as_sentinel_datum(o.datum) is {
-          Some(SpendState { .. }) -> True
-          _ -> False
-        }
-    })
-}
-
-/// SpendState datums on outputs paying to `own_addr`.
-fn state_outputs(tx: Transaction, own_addr: Address) -> List<SentinelDatum> {
-  tx.outputs
-    |> list.filter(fn(o) { o.address == own_addr })
-    |> list.filter_map(fn(o) { as_sentinel_datum(o.datum) })
-    |> list.filter(is_state)
+    |> list.filter(
+        fn(o) {
+          o.address == own_addr && when as_sentinel_datum(o.datum) is {
+            Some(SpendState { .. }) -> True
+            _ -> False
+          }
+        },
+      )
 }
 
 // ---------------------------------------------------------------------------
@@ -274,13 +261,14 @@ fn spend_outputs(
   agent: VerificationKeyHash,
 ) -> List<Output> {
   tx.outputs
-    |> list.filter(fn(o) {
-      o.address != own_addr
-        && when o.address.payment_credential is {
-          VerificationKey(pkh) -> pkh != agent
-          Script(_) -> True
-        }
-    })
+    |> list.filter(
+        fn(o) {
+          o.address != own_addr && when o.address.payment_credential is {
+            VerificationKey(pkh) -> pkh != agent
+            Script(_) -> True
+          }
+        },
+      )
 }
 
 /// Lovelace paid to external outputs. This is the definition of
@@ -320,6 +308,42 @@ fn validity_lower_ms(tx: Transaction) -> Int {
 }
 
 // ---------------------------------------------------------------------------
+// State NFT authentication (RT-01) + redeemer co-execution (RT06-01)
+// ---------------------------------------------------------------------------
+
+/// Asset name of the State NFT ("STATE" as UTF-8 bytes). Must match
+/// `state_token_name` in policy_mint.ak: the setup transaction mints
+/// exactly one such token under the same one-shot policy as the Policy
+/// NFT, so exactly one SpendState UTXO in the world can carry it.
+const state_nft_name: ByteArray = #"5354415445"
+
+/// True when the value carries exactly one State NFT under `nft_policy`.
+fn has_state_nft(assets: Assets, nft_policy: PolicyId) -> Bool {
+  quantity_of(assets, nft_policy, state_nft_name) == 1
+}
+
+/// The redeemer attached to a script input, read from `tx.redeemers`.
+/// Fails (fail-closed) when the input carries no redeemer entry: a
+/// spend whose state input has no recorded redeemer cannot prove
+/// co-execution, so it must not pass.
+fn state_input_redeemer(
+  tx: Transaction,
+  state_ref: OutputReference,
+) -> SentinelRedeemer {
+  expect Some(Pair(_, raw_redeemer)) = list.find(
+    tx.redeemers,
+    fn(pair) {
+      when pair.1st is {
+        Spend(ref) -> ref == state_ref
+        _ -> False
+      }
+    },
+  )
+  expect redeemer: SentinelRedeemer = raw_redeemer
+  redeemer
+}
+
+// ---------------------------------------------------------------------------
 // AgentSpend — run on a WalletFunds input
 // ---------------------------------------------------------------------------
 
@@ -331,48 +355,86 @@ fn agent_spend_wallet(
 ) -> Bool {
   let policy = policy_from_refs(tx, nft_policy, nft_name)
   let agent_ok = list.has(tx.extra_signatories, policy.agent_pkh)
-  // The whole validity range must lie before the agent expiry.
   let expiry_ok = is_entirely_before(tx.validity_range, policy.agent_expiry_ms)
-  // The state UTXO must be consumed alongside the funds, and active.
-  let states = state_inputs(tx, own_addr)
-  expect [old_state] = states
-  expect SpendState { frozen: old_frozen, .. } = old_state
+
+  // RT-01 FIX: exactly one SpendState input, and it must be genuine —
+  // carrying exactly one State NFT (one-shot minted at setup, so no
+  // second such UTXO can exist). A planted state without the token
+  // fails here.
+  let state_ins = state_inputs_full(tx, own_addr)
+  expect [state_in] = state_ins
+  expect has_state_nft(state_in.output.value, nft_policy)
+
+  // RT06-01 FIX: co-execution lock. The state input in THIS tx must
+  // carry the AgentSpend redeemer — a mixed-redeemer tx that freezes
+  // the state (OwnerFreeze) while spending the funds is rejected here,
+  // so its payment can no longer bypass window/cooldown accounting.
+  expect AgentSpend = state_input_redeemer(tx, state_in.output_reference)
+
+  expect  
+      Some(SpendState {
+        owner_pkh: state_owner,
+        frozen: old_frozen,
+        nonce: old_nonce,
+        ..
+      })
+    = as_sentinel_datum(state_in.output.datum)
+  // RT-04 FIX: the state's owner must match the policy's owner.
+  let state_owner_ok = state_owner == policy.owner_pkh
   let state_active = !old_frozen
-  // The state continuation output must exist, with the nonce advanced.
-  // Its remaining fields are checked by the state-input run.
-  let state_outs = state_outputs(tx, own_addr)
-  expect [new_state] = state_outs
-  expect SpendState { nonce: old_nonce, .. } = old_state
-  expect SpendState { nonce: new_nonce, .. } = new_state
+
+  // RT-01 FIX: the state continuation output must forward the State NFT.
+  let state_outs = state_outputs_full(tx, own_addr)
+  expect [state_out] = state_outs
+  expect has_state_nft(state_out.value, nft_policy)
+  expect Some(SpendState { nonce: new_nonce, .. }) = as_sentinel_datum(
+    state_out.datum,
+  )
   let nonce_ok = new_nonce == old_nonce + 1
+
   // External outputs: destinations, ADA-only, per-tx cap. The agent's own
   // fee change is NOT a payment (see `spend_outputs`).
   let ext = spend_outputs(tx, own_addr, policy.agent_pkh)
   let spend = external_spend(ext)
   let dest_ok = destinations_allowed(ext, policy.allowed_destinations)
   let ada_only = outputs_ada_only(ext)
-  let amount_ok = spend <= policy.max_tx_lovelace
+  // RT-07 FIX: a zero-lovelace spend is rejected, so nonce/cooldown
+  // cannot be advanced for free.
+  let amount_ok = spend > 0 && spend <= policy.max_tx_lovelace
   // The agent can neither mint nor burn.
   let mint_ok = is_zero(tx.mint)
   // Wallet conservation: exactly one WalletFunds output, holding exactly
   // the input funds minus this tx's spend. Without this, excluding the
   // agent's change from `spend` would let the agent divert wallet funds
-  // to itself disguised as change.
-  // Non-ADA assets are conserved too: the change output must carry
-  // exactly the input's non-lovelace assets. Otherwise the agent could
-  // silently destroy (or strand) tokens that arrived at the wallet
-  // address, since lovelace-only conservation would still pass.
-  // (Found by adversarial review 2026-11-30: the SDK also built a
-  // lovelace-only change output, so both layers are fixed together.)
+  // to itself disguised as change. Non-ADA assets are conserved too.
   let fund_ins = funds_inputs_full(tx, own_addr)
   expect [fund_in] = fund_ins
   let fund_outs = funds_outputs(tx, own_addr)
   expect [fund_out] = fund_outs
-  let conservation_ok =
-    lovelace_of(fund_out.value) == lovelace_of(fund_in.output.value) - spend
-  let assets_ok =
-    without_lovelace(fund_out.value) == without_lovelace(fund_in.output.value)
-  agent_ok && expiry_ok && state_active && nonce_ok && dest_ok && ada_only && amount_ok && mint_ok && conservation_ok && assets_ok
+  let conservation_ok = lovelace_of(fund_out.value) == lovelace_of(
+    fund_in.output.value,
+  ) - spend
+  let assets_ok = without_lovelace(fund_out.value) == without_lovelace(
+    fund_in.output.value,
+  )
+  // RT08-F1 FIX: funds-datum owner continuity. The spent funds must
+  // belong to the policy owner, and the change output must name the
+  // SAME owner. Without this the agent could rewrite the continuation
+  // datum's owner_pkh to itself and then drain the full balance alone
+  // via OwnerRecover (which takes authority from the datum).
+  expect Some(WalletFunds { owner_pkh: fund_in_owner }) = as_sentinel_datum(
+    fund_in.output.datum,
+  )
+  expect Some(WalletFunds { owner_pkh: fund_out_owner }) = as_sentinel_datum(
+    fund_out.datum,
+  )
+  let funds_owner_ok = fund_in_owner == policy.owner_pkh && fund_out_owner == fund_in_owner
+  // RT08-F3 FIX: the state UTXO's FULL value (lovelace + State NFT +
+  // any other native assets riding on it) is conserved — a lovelace-
+  // only check let the agent strip non-STATE assets to itself.
+  let state_value_ok = state_out.value == state_in.output.value
+
+  agent_ok && expiry_ok && state_owner_ok && state_active && nonce_ok && dest_ok && ada_only && amount_ok && mint_ok && conservation_ok && assets_ok && funds_owner_ok && state_value_ok
 }
 
 // ---------------------------------------------------------------------------
@@ -389,38 +451,47 @@ fn agent_spend_state(
   let agent_ok = list.has(tx.extra_signatories, policy.agent_pkh)
   let expiry_ok = is_entirely_before(tx.validity_range, policy.agent_expiry_ms)
   let lb = validity_lower_ms(tx)
+
   // Exactly one wallet-funds input must be spent in the same tx.
   let fund_ins = funds_inputs_full(tx, own_addr)
   expect [fund_in] = fund_ins
-  // Exactly one state input (this one) and exactly one state output.
-  let states = state_inputs(tx, own_addr)
-  expect [old_state] = states
+
+  // RT-01 FIX: the state input and output must carry the State NFT.
+  let state_ins = state_inputs_full(tx, own_addr)
+  expect [state_in] = state_ins
+  expect has_state_nft(state_in.output.value, nft_policy)
   expect  
-      SpendState {
+      Some(SpendState {
         owner_pkh: old_owner,
         last_spend_ms: old_last,
         window_start_ms: old_start,
         window_spend: old_spend,
         nonce: old_nonce,
         frozen: old_frozen,
-      }
-    = old_state
-  let state_outs = state_outputs(tx, own_addr)
-  expect [new_state] = state_outs
+      })
+    = as_sentinel_datum(state_in.output.datum)
+
+  let state_outs_full = state_outputs_full(tx, own_addr)
+  expect [state_out] = state_outs_full
+  expect has_state_nft(state_out.value, nft_policy)
   expect  
-      SpendState {
+      Some(SpendState {
         owner_pkh: new_owner,
         last_spend_ms: new_last,
         window_start_ms: new_start,
         window_spend: new_spend,
         nonce: new_nonce,
         frozen: new_frozen,
-      }
-    = new_state
+      })
+    = as_sentinel_datum(state_out.datum)
+
   // Spend this tx, computed identically to the wallet run: payments only,
   // excluding the agent's own fee change (see `spend_outputs`).
   let ext = spend_outputs(tx, own_addr, policy.agent_pkh)
   let spend = external_spend(ext)
+  // RT-07 FIX: a zero-lovelace spend is rejected here too.
+  let spend_positive = spend > 0
+
   // Window rollover: when the validity lower bound has passed the end of
   // the current window, the window restarts AT the lower bound and the
   // cumulative spend resets to this tx's spend.
@@ -437,24 +508,41 @@ fn agent_spend_state(
   }
   // Cooldown: skipped when the state has never been spent (`last == 0`).
   let cooldown_ok = old_last == 0 || lb >= old_last + policy.cooldown_ms
-  let transition_ok = !old_frozen && !new_frozen && new_owner == old_owner && new_nonce == old_nonce + 1 && new_last == lb && new_start == expected_start && new_spend == expected_spend && new_spend <= policy.max_window_spending && cooldown_ok
+
+  // RT-04 FIX: the old state's owner must be the policy's owner.
+  // RT08-F4 FIX: the incoming window counter must be non-negative —
+  // a crafted setup could otherwise initialise it negative and
+  // inflate the effective window cap (the mint handler never
+  // inspects output datums, so the check belongs here).
+  let transition_ok = old_owner == policy.owner_pkh && old_spend >= 0 && !old_frozen && !new_frozen && new_owner == old_owner && new_nonce == old_nonce + 1 && new_last == lb && new_start == expected_start && new_spend == expected_spend && new_spend <= policy.max_window_spending && cooldown_ok
+
   // Wallet conservation (same as the wallet run) and state-UTXO value
-  // conservation: the state output holds exactly the input's lovelace.
-  // Non-ADA assets on the wallet change output are conserved too
-  // (see the wallet run — same griefing vector).
+  // conservation. Non-ADA assets on the wallet change output are
+  // conserved too (see the wallet run — same griefing vector).
   let fund_outs = funds_outputs(tx, own_addr)
   expect [fund_out] = fund_outs
-  let conservation_ok =
-    lovelace_of(fund_out.value) == lovelace_of(fund_in.output.value) - spend
-  let assets_ok =
-    without_lovelace(fund_out.value) == without_lovelace(fund_in.output.value)
-  let state_ins = state_inputs_full(tx, own_addr)
-  expect [state_in] = state_ins
-  let state_outs_full = state_outputs_full(tx, own_addr)
-  expect [state_out] = state_outs_full
-  let state_value_ok =
-    lovelace_of(state_out.value) == lovelace_of(state_in.output.value)
-  agent_ok && expiry_ok && transition_ok && conservation_ok && assets_ok && state_value_ok
+  let conservation_ok = lovelace_of(fund_out.value) == lovelace_of(
+    fund_in.output.value,
+  ) - spend
+  let assets_ok = without_lovelace(fund_out.value) == without_lovelace(
+    fund_in.output.value,
+  )
+  // RT08-F1 FIX: funds-datum owner continuity (same as the wallet
+  // run) — the agent cannot rewrite the continuation's owner_pkh and
+  // then recover the full balance alone.
+  expect Some(WalletFunds { owner_pkh: fund_in_owner }) = as_sentinel_datum(
+    fund_in.output.datum,
+  )
+  expect Some(WalletFunds { owner_pkh: fund_out_owner }) = as_sentinel_datum(
+    fund_out.datum,
+  )
+  let funds_owner_ok = fund_in_owner == policy.owner_pkh && fund_out_owner == fund_in_owner
+  // RT08-F3 FIX: FULL state-value conservation (was lovelace-only) —
+  // non-STATE native assets riding on the state UTXO can no longer
+  // be stripped to the agent.
+  let state_value_ok = state_out.value == state_in.output.value
+
+  agent_ok && expiry_ok && spend_positive && transition_ok && conservation_ok && assets_ok && funds_owner_ok && state_value_ok
 }
 
 // ---------------------------------------------------------------------------
@@ -466,6 +554,7 @@ fn admin_transition(
   own_addr: Address,
   datum: Option<SentinelDatum>,
   freeze: Bool,
+  nft_policy: PolicyId,
 ) -> Bool {
   // Deliberately does NOT depend on the Policy UTXO: an emergency freeze
   // must work even if the policy reference is unavailable. Owner
@@ -480,24 +569,49 @@ fn admin_transition(
         frozen,
       })
     = datum
+
+  // RT06-01 FIX: an admin freeze/unfreeze may not be bundled with a
+  // wallet-funds spend — the two can no longer ride in one tx.
+  let no_funds_spent = list.is_empty(funds_inputs_full(tx, own_addr))
+
   let owner_ok = list.has(tx.extra_signatories, owner_pkh)
   // Freeze flips False -> True; unfreeze flips True -> False. A
   // same-state "transition" is rejected.
   let direction_ok = frozen != freeze
-  let outs = state_outputs(tx, own_addr)
-  expect [new_state] = outs
+
+  let state_ins = state_inputs_full(tx, own_addr)
+  expect [state_in] = state_ins
+  let outs_full = state_outputs_full(tx, own_addr)
+  expect [state_out] = outs_full
+
+  // 05-F1 FIX: the state being frozen/unfrozen must be the GENUINE
+  // one (carrying the one-shot State NFT). Without this, a freeze
+  // could confirm against a planted phantom SpendState while the
+  // real wallet stays active. Full-value conservation below then
+  // forces the NFT into the continuation output as well.
+  expect has_state_nft(state_in.output.value, nft_policy)
+
+  // RT-03 FIX: the state UTXO's FULL value (lovelace + all assets,
+  // including the State NFT) is conserved — a freeze can no longer
+  // shrink or drain it.
+  let state_value_ok = state_out.value == state_in.output.value
+
   expect  
-      SpendState {
+      Some(SpendState {
         owner_pkh: new_owner,
         last_spend_ms: new_last,
         window_start_ms: new_start,
         window_spend: new_spend,
         nonce: new_nonce,
         frozen: new_frozen,
-      }
-    = new_state
+      })
+    = as_sentinel_datum(state_out.datum)
+
   let fields_ok = new_owner == owner_pkh && new_last == last_spend_ms && new_start == window_start_ms && new_spend == window_spend && new_nonce == nonce + 1 && new_frozen == freeze
-  owner_ok && direction_ok && fields_ok && is_zero(tx.mint)
+
+  no_funds_spent && owner_ok && direction_ok && state_value_ok && fields_ok && is_zero(
+    tx.mint,
+  )
 }
 
 // ---------------------------------------------------------------------------
@@ -640,10 +754,15 @@ fn test_funds_in_with_token() -> Input {
 }
 
 fn test_state_in(last: Int, spent: Int, nonce: Int, frozen: Bool) -> Input {
+  // The genuine state UTXO carries exactly one State NFT (one-shot
+  // minted at setup). Tests that model a FORGED state build their input
+  // by hand without the token instead of using this helper.
+  let value = from_lovelace(2_000_000)
+    |> add(test_nft_policy, state_nft_name, 1)
   test_input(
     test_oref(1),
     test_script_addr(),
-    from_lovelace(2_000_000),
+    value,
     InlineDatum(test_state(last, spent, nonce, frozen)),
   )
 }
@@ -664,9 +783,12 @@ fn test_pay_out(amount: Int, dest: VerificationKeyHash) -> Output {
 }
 
 fn test_state_out(last: Int, spent: Int, nonce: Int, frozen: Bool) -> Output {
+  // The state continuation output forwards the State NFT.
+  let value = from_lovelace(2_000_000)
+    |> add(test_nft_policy, state_nft_name, 1)
   test_output(
     test_script_addr(),
-    from_lovelace(2_000_000),
+    value,
     InlineDatum(test_state(last, spent, nonce, frozen)),
   )
 }
@@ -678,9 +800,12 @@ fn test_state_out_full(
   nonce: Int,
   frozen: Bool,
 ) -> Output {
+  // The state continuation output forwards the State NFT.
+  let value = from_lovelace(2_000_000)
+    |> add(test_nft_policy, state_nft_name, 1)
   test_output(
     test_script_addr(),
-    from_lovelace(2_000_000),
+    value,
     InlineDatum(test_state_full(last, start, spent, nonce, frozen)),
   )
 }
@@ -715,13 +840,21 @@ fn test_wallet_change_out_with_token(amount: Int, qty: Int) -> Output {
 /// The fee-paying agent's change: its own money returning, never wallet
 /// funds. The validator excludes it from the spend (see `spend_outputs`).
 fn test_agent_change_out() -> Output {
-  test_output(from_verification_key(test_agent), from_lovelace(9_000_000), NoDatum)
+  test_output(
+    from_verification_key(test_agent),
+    from_lovelace(9_000_000),
+    NoDatum,
+  )
 }
 
 /// Canonical valid agent spend: agent pays 5,000,000 lovelace to dest_a.
 /// Validity lower bound 2,000,000; window (start 1,000,000, 432,000,000 ms)
 /// does not roll; cooldown skipped (state never spent); nonce 5 -> 6.
 fn test_base_tx() -> Transaction {
+  // The redeemer Data for an AgentSpend run (constr 0, no fields).
+  // Annotated as Data so the Pairs list unifies: a bare AgentSpend
+  // literal would infer List<Pair<ScriptPurpose, SentinelRedeemer>>.
+  let agent_redeemer: Data = AgentSpend
   Transaction {
     ..placeholder,
     inputs: [test_funds_in(), test_state_in(0, 0, 5, False)],
@@ -734,6 +867,13 @@ fn test_base_tx() -> Transaction {
     ],
     validity_range: between(2_000_000, 3_000_000),
     extra_signatories: [test_agent],
+    // Both script inputs carry the AgentSpend redeemer, exactly as the
+    // ledger records them. The wallet run reads the STATE input's
+    // redeemer from here (co-execution lock, RT06-01).
+    redeemers: [
+      Pair(Spend(test_oref(0)), agent_redeemer),
+      Pair(Spend(test_oref(1)), agent_redeemer),
+    ],
   }
 }
 
@@ -1044,7 +1184,11 @@ test agent_spend_large_agent_change_ok() {
       test_pay_out(5_000_000, test_dest_a),
       test_state_out(2_000_000, 5_000_000, 6, False),
       test_change_out(),
-      test_output(from_verification_key(test_agent), from_lovelace(40_000_000), NoDatum),
+      test_output(
+        from_verification_key(test_agent),
+        from_lovelace(40_000_000),
+        NoDatum,
+      ),
     ],
   }
   both_agent_runs(tx)
@@ -1060,7 +1204,11 @@ test agent_spend_agent_change_inflated_fails() fail {
       test_pay_out(5_000_000, test_dest_a),
       test_state_out(2_000_000, 5_000_000, 6, False),
       test_wallet_change_out(55_000_000),
-      test_output(from_verification_key(test_agent), from_lovelace(49_000_000), NoDatum),
+      test_output(
+        from_verification_key(test_agent),
+        from_lovelace(49_000_000),
+        NoDatum,
+      ),
     ],
   }
   both_agent_runs(tx)
@@ -1514,6 +1662,183 @@ test owner_recovery_mint_fails() fail {
     Some(WalletFunds { owner_pkh: test_owner }),
     OwnerRecover,
     test_oref(0),
+    tx,
+  )
+}
+
+// --- RT-08 adversarial: funds-datum owner continuity (F1), state-asset
+// conservation (F3), negative window accounting (F4), phantom freeze
+// (05-F1). Each fail-test below was ACCEPTED by the pre-fix validator
+// (mock-confirmed in security/stress/08-sol-live-report.md); the fix
+// makes both AgentSpend runs reject them. ---
+
+/// Wallet change output naming an arbitrary owner in its datum.
+fn test_change_out_owner(amount: Int, owner: VerificationKeyHash) -> Output {
+  test_output(
+    test_script_addr(),
+    from_lovelace(amount),
+    InlineDatum(WalletFunds { owner_pkh: owner }),
+  )
+}
+
+test agent_spend_funds_owner_rewrite_to_agent_fails() fail {
+  // RT08-F1 step 1: an otherwise-canonical 5,000,000 spend whose
+  // WalletFunds change output names the AGENT as owner. If this were
+  // accepted, the agent could then OwnerRecover the full 95,000,000
+  // continuation alone (owner_recover takes authority from the datum).
+  let tx = Transaction {
+    ..test_base_tx(),
+    outputs: [
+      test_pay_out(5_000_000, test_dest_a),
+      test_state_out(2_000_000, 5_000_000, 6, False),
+      test_change_out_owner(95_000_000, test_agent),
+      test_agent_change_out(),
+    ],
+  }
+  both_agent_runs(tx)
+}
+
+test agent_spend_funds_owner_rewrite_to_stranger_fails() fail {
+  // Same rewrite, naming a third party: owner continuity must hold
+  // regardless of who the new owner would be.
+  let tx = Transaction {
+    ..test_base_tx(),
+    outputs: [
+      test_pay_out(5_000_000, test_dest_a),
+      test_state_out(2_000_000, 5_000_000, 6, False),
+      test_change_out_owner(95_000_000, test_stranger),
+      test_agent_change_out(),
+    ],
+  }
+  both_agent_runs(tx)
+}
+
+test agent_spend_foreign_funds_input_fails() fail {
+  // A WalletFunds UTXO whose datum names the agent (planted deposit)
+  // must not be spendable under the owner's policy at all: its owner
+  // does not match the policy owner.
+  let foreign_funds = test_input(
+    test_oref(0),
+    test_script_addr(),
+    from_lovelace(100_000_000),
+    InlineDatum(WalletFunds { owner_pkh: test_agent }),
+  )
+  let tx = Transaction {
+    ..test_base_tx(),
+    inputs: [foreign_funds, test_state_in(0, 0, 5, False)],
+    outputs: [
+      test_pay_out(5_000_000, test_dest_a),
+      test_state_out(2_000_000, 5_000_000, 6, False),
+      test_change_out_owner(95_000_000, test_agent),
+      test_agent_change_out(),
+    ],
+  }
+  both_agent_runs(tx)
+}
+
+test agent_spend_state_assets_stripped_fails() fail {
+  // RT08-F3: the genuine state UTXO also carries 100 TOK. The spend
+  // forwards the STATE NFT + lovelace but diverts all 100 TOK to the
+  // agent's own output. Full state-value conservation must reject it.
+  let state_in_value = from_lovelace(2_000_000)
+    |> add(test_nft_policy, state_nft_name, 1)
+    |> add(#"ee", #"544f4b", 100)
+  let state_in = test_input(
+    test_oref(1),
+    test_script_addr(),
+    state_in_value,
+    InlineDatum(test_state(0, 0, 5, False)),
+  )
+  let agent_out_value = from_lovelace(9_000_000)
+    |> add(#"ee", #"544f4b", 100)
+  let tx = Transaction {
+    ..test_base_tx(),
+    inputs: [test_funds_in(), state_in],
+    outputs: [
+      test_pay_out(5_000_000, test_dest_a),
+      test_state_out(2_000_000, 5_000_000, 6, False),
+      test_change_out(),
+      test_output(from_verification_key(test_agent), agent_out_value, NoDatum),
+    ],
+  }
+  both_agent_runs(tx)
+}
+
+test agent_spend_state_assets_preserved_ok() {
+  // Positive control for F3: the state UTXO carries 100 TOK and the
+  // continuation forwards them untouched (as the SDK builder does).
+  let state_in_value = from_lovelace(2_000_000)
+    |> add(test_nft_policy, state_nft_name, 1)
+    |> add(#"ee", #"544f4b", 100)
+  let state_in = test_input(
+    test_oref(1),
+    test_script_addr(),
+    state_in_value,
+    InlineDatum(test_state(0, 0, 5, False)),
+  )
+  let state_out = test_output(
+    test_script_addr(),
+    state_in_value,
+    InlineDatum(test_state(2_000_000, 5_000_000, 6, False)),
+  )
+  let tx = Transaction {
+    ..test_base_tx(),
+    inputs: [test_funds_in(), state_in],
+    outputs: [
+      test_pay_out(5_000_000, test_dest_a),
+      state_out,
+      test_change_out(),
+      test_agent_change_out(),
+    ],
+  }
+  both_agent_runs(tx)
+}
+
+test agent_spend_negative_window_spend_fails() fail {
+  // RT08-F4: a crafted setup initialised window_spend negative. The
+  // arithmetic is self-consistent (-100,000,000 + 5,000,000), so only
+  // an explicit non-negativity check stops the inflated window cap.
+  let tx = Transaction {
+    ..test_base_tx(),
+    inputs: [test_funds_in(), test_state_in(0, -100_000_000, 5, False)],
+    outputs: [
+      test_pay_out(5_000_000, test_dest_a),
+      test_state_out(2_000_000, -95_000_000, 6, False),
+      test_change_out(),
+      test_agent_change_out(),
+    ],
+  }
+  both_agent_runs_with_state(tx, test_state(0, -100_000_000, 5, False))
+}
+
+test owner_freeze_phantom_state_fails() fail {
+  // 05-F1: a decoy SpendState UTXO WITHOUT the State NFT. A freeze
+  // against it must be rejected, or the owner can be shown a
+  // "confirmed freeze" while the genuine wallet stays active.
+  let phantom_in = test_input(
+    test_oref(1),
+    test_script_addr(),
+    from_lovelace(2_000_000),
+    InlineDatum(test_state(0, 0, 5, False)),
+  )
+  let phantom_out = test_output(
+    test_script_addr(),
+    from_lovelace(2_000_000),
+    InlineDatum(test_state(0, 0, 6, True)),
+  )
+  let tx = Transaction {
+    ..placeholder,
+    inputs: [phantom_in],
+    outputs: [phantom_out],
+    validity_range: between(2_000_000, 3_000_000),
+    extra_signatories: [test_owner],
+  }
+  sentinel.spend(
+    test_nft_policy,
+    test_nft_name,
+    Some(test_state(0, 0, 5, False)),
+    OwnerFreeze,
+    test_oref(1),
     tx,
   )
 }

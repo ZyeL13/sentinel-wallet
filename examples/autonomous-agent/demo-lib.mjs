@@ -64,7 +64,7 @@ const TEST_MNEMONIC = [
 ];
 const POLICY_ID = "aa".repeat(28);
 const NAME_HEX = "53454e54494e454c";
-const SENTINEL_ADDRESS = "addr_test1wr697l9kkgks6hf6rqr8altg09msjzl7fapcskn3yefpqucp620z2";
+const SENTINEL_ADDRESS = "addr_test1wph70pxjss6a7xg7e44as26nslv66e7nhcw88fn097z2l5s7xz38y"; // policy "aa"*28 / "SENTINEL", re-derived after the RT08-F1/F3/F4 fix
 
 let cachedAddresses = null;
 async function testAddresses() {

@@ -30,10 +30,13 @@ const TEST_MNEMONIC = [
 
 const POLICY_ID = "aa".repeat(28);
 // Aiken-verified sentinel address for policy "aa"*28 / name "SENTINEL".
-const SENTINEL_ADDRESS = "addr_test1wr697l9kkgks6hf6rqr8altg09msjzl7fapcskn3yefpqucp620z2";
+// Re-derived after the RT08-F1/F3/F4 fix (new spend validator code):
+// sentinelScript(blueprint, POLICY_ID, SENTINEL_TOKEN_NAME_HEX).address.
+const SENTINEL_ADDRESS = "addr_test1wph70pxjss6a7xg7e44as26nslv66e7nhcw88fn097z2l5s7xz38y";
 // Mesh-derived mint policy id for seed ("bb"*32, 0) — see policyMintScript
 // doc comment for why it differs from Aiken's e91bbd49… (indefinite CBOR).
-const MESH_MINT_POLICY_ID = "30dd58c8c7227260a68305beef3eb8162ff690605af0d748590cff5a";
+// Re-derived after the dual-mint fix (new mint policy code).
+const MESH_MINT_POLICY_ID = "36f7cb01d556bb26a005916acb243e3327432768c875e6cee562378a";
 
 let blueprint: Blueprint;
 let agentAddress: string;
@@ -409,6 +412,12 @@ describe("buildSetupTx (offline)", () => {
     expect(txHex).toMatch(/^[0-9a-f]+$/);
     expect(txHex.startsWith("84")).toBe(true);
     expect(policyId).toBe(MESH_MINT_POLICY_ID);
+    // The built tx mints BOTH tokens: the STATE asset-name bytes
+    // ("STATE" = 5354415445) appear in the mint field and the state
+    // output; SENTINEL alone would prove nothing (it is also in the
+    // policy output). The mint policy itself enforces the exact pair.
+    expect(txHex).toContain("5354415445");
+    expect(txHex).toContain("53454e54494e454c");
     // The sentinel address is derived from THIS mint's policy id, not the
     // placeholder "aa"*28 — so it differs from SENTINEL_ADDRESS by design.
     expect(sentinelAddress).toBe(sentinelScript(blueprint, policyId, SENTINEL_TOKEN_NAME_HEX).address);
