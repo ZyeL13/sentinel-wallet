@@ -1,0 +1,61 @@
+RED TEAM 09 RT08-fix live validation — 2026-12-13T03:48:28.825Z
+[2026-12-13T03:48:28.905Z] owner: addr_test1qzlljnruv93lchx9saq8fy7hhs6k0v90mt70dezfvujsj3e5wnruztfmfjnuc04uldgsxaxlhsen0fmunr39f663s0dqy2ysz9
+[2026-12-13T03:48:28.907Z] run agent (fresh key, in-memory only): addr_test1qrp46y5035cg06wn0zw36ukjl4yh9jlgkd9lhzwvrlf2lwwkh9esvyvmtr9ft4vfqkvkz62afa8tzu3kqwvftradq2jqz7n6pr
+[2026-12-13T03:48:28.908Z] 
+===== S0 preflight =====
+[2026-12-13T03:48:32.994Z]   blueprint spend hash OK: 233b110f48b2a62cf26e177ab062251bbfceda349e06e6f0eb30da7e
+[2026-12-13T03:48:32.995Z]   tip block 5522935 time 1797133690; owner balance 9327821415 lovelace
+[2026-12-13T03:48:32.995Z] RESULT (4s) spend hash 233b110f48b2… OK; owner 9327821415
+[2026-12-13T03:48:32.995Z] 
+===== S1 setup =====
+[2026-12-13T03:48:44.410Z] agent pre-split 8x5 tADA: c7654f12bbe3643507cbf4991c79219b5ffdccc62e0e496c63dbb4b3c757b775 (submit+confirm 10s)
+[2026-12-13T03:48:50.104Z] RT09 setup: 75b2837397fa12ed8f52bf282fe90a05fb63faf0edb890e13608c69d659e79fc (submit+confirm 4s)
+[2026-12-13T03:48:58.072Z] RT09 funding 30000000 lovelace: e9a08d12085867b9ca4b46938e49154661e5cdd53b1a25f0e4b02be410319238 (submit+confirm 7s)
+[2026-12-13T03:48:58.072Z]   setup tx: 75b2837397fa12ed8f52bf282fe90a05fb63faf0edb890e13608c69d659e79fc
+[2026-12-13T03:48:58.072Z]   policy id: 1c43684ffbf2b572561850d724c8cd3d78b602557f793111114358ff
+[2026-12-13T03:48:58.072Z]   sentinel address: addr_test1wqdnmxzfmsxlxzulaq8kuu94nz0je4f0y8turjegs75vj7gscr0x7
+[2026-12-13T03:48:58.128Z]   sentinel address matches RT08-fix derivation
+[2026-12-13T03:50:31.086Z]   state: nonce 0 windowSpend 0 frozen false; funds 30000000; stateHasNft true
+[2026-12-13T03:50:33.264Z]   asset_info SENTINEL: total_supply=1 minting_tx=75b2837397fa12ed8f52bf282fe90a05fb63faf0edb890e13608c69d659e79fc
+[2026-12-13T03:50:33.264Z]   asset_info STATE: total_supply=1 minting_tx=75b2837397fa12ed8f52bf282fe90a05fb63faf0edb890e13608c69d659e79fc
+[2026-12-13T03:50:33.264Z] RESULT (120s) setup 75b2837397fa… policy 1c43684ffbf2… dual mint 1+1, funds 30M
+[2026-12-13T03:50:33.264Z] 
+===== S2 honest spend 4 tADA =====
+[2026-12-13T03:50:35.175Z]   before: nonce 0 windowSpend 0 funds 30000000
+[2026-12-13T03:50:37.622Z]   spend built in 1624ms
+[2026-12-13T03:51:03.996Z] honest spend 4 tADA: 56c3a397699c31e3c0e3fceb5ff80be261e6d0e1f4f5dd0dd612e94859e0bf42 (submit+confirm 26s)
+[2026-12-13T03:51:05.773Z]   after: nonce 1 windowSpend 4000000 frozen false funds 26000000 stateHasNft true
+[2026-12-13T03:51:05.774Z] RESULT (33s) CONFIRMED 56c3a397699c… nonce 1 window 4M funds 26M NFT kept
+[2026-12-13T03:51:05.774Z] 
+===== S3 F1 owner-rewrite attack =====
+[2026-12-13T03:51:06.393Z]   before: nonce 1 windowSpend 4000000 frozen false funds 26000000
+[2026-12-13T03:51:07.118Z]   attack tx built (agent-alone, change owner_pkh -> agent)
+[2026-12-13T03:51:33.675Z]   REJECTED_AT_SUBMIT in 26478ms: {"data":{"contents":{"contents":{"contents":{"era":"ShelleyBasedEraConway","error":["ConwayUtxowFailure (UtxoFailure (UtxosFailure (ValidationTagMismatch (IsValid True) (FailedUnexpectedly (PlutusFailure \"\\nThe PlutusV3 script failed:\\nBase64-encoded script bytes:\\n\\\"WRL/AQEAMyIpgAq6Sroquhq6Cqufqrnqq52rmpuuADm64AJIiIiIiJZgAmRlMAEwCgAZgFGAWADNw6QAUwCgAkiIlmACYARgFG6oAOMwATALN1QAc3DpAATcOkAIkRTABMBEAOYCJgJAByIyWYAJgCgAxWYAJgIm6oAOAFFkBJFZgAmAQADFZgAmAibqgA4AUWQEkVmACYAgAMVmACYCJuqADgBRZASRWY
+[2026-12-13T03:53:06.057Z]   after: nonce 1 windowSpend 4000000 frozen false funds 26000000 stateHasNft true
+[2026-12-13T03:53:06.057Z] RESULT (120s) REJECTED_AT_SUBMIT: {"data":{"contents":{"contents":{"contents":{"era":"ShelleyBasedEraConway","error":["ConwayUtxowFailure (UtxoFailure (UtxosFailure (ValidationTagMismatch (IsValid True) (FailedUnexpectedly (PlutusFailure \"\\nThe PlutusV3 script failed:\\nBase64-encoded script bytes:\\n\\\"WRL/AQEAMyIpgAq6Sroquhq6Cqufqrnqq52rmpuuADm64AJIiIiIiJZgAmRlMAEwCgAZgFGAWADNw6QAUwCgAkiIlmACYARgFG6oAOMwATALN1QAc3DpAATcOkAIkRTABMBEAOYCJgJAByIyWYAJgCgAxWYAJgIm6oAOAFFkBJFZgAmAQADFZgAmAibqgA4AUWQEkVmACYAgAMVmACYCJuqADgBRZASRWY; state unchanged (nonce 1, window 4M, funds 26M)
+[2026-12-13T03:53:06.057Z] 
+===== S4 freeze round-trip =====
+[2026-12-13T03:53:35.693Z] freeze: 7f472b8b1320b2a0b3bdabd819b4f645f65191b52f73cda5c9009f1d790962a2 (submit+confirm 27s)
+[2026-12-13T03:53:37.377Z]   frozen: nonce 2 frozen true stateHasNft true
+[2026-12-13T03:53:42.771Z] unfreeze: b6a2648f3615c505de5bf176e10df1e9f1c4aed97aaadbb83fab94f991c7865a (submit+confirm 4s)
+[2026-12-13T03:53:44.278Z]   unfrozen: nonce 3 frozen false stateHasNft true
+[2026-12-13T03:53:44.287Z] RESULT (38s) freeze 7f472b8b1320… + unfreeze b6a2648f3615… confirmed; nonce 3, frozen false, NFT kept
+[2026-12-13T03:53:44.287Z] 
+===== S5 recovery + cleanup =====
+[2026-12-13T03:53:45.620Z]   before: funds 26000000 nonce 3 frozen false
+[2026-12-13T03:53:46.989Z]   SDK says recoverable: 26000000
+[2026-12-13T03:54:20.042Z] recovery: d0ce1d6be9febe0a6787878d6ce6de08d4bd9cd8f5e8b84627678d3e4f636424 (submit+confirm 33s)
+[2026-12-13T03:55:52.274Z]   sentinel address UTXOs after recovery: 1
+[2026-12-13T03:55:52.289Z]     b6a2648f3615c505de5bf176e10df1e9f1c4aed97aaadbb83fab94f991c7865a#0 lovelace=2000000 assets=[1c43684ffbf2b572561850d724c8cd3d78b602557f793111114358ff5354415445:1]
+[2026-12-13T03:55:53.070Z]   agent pool leftover: 39456382 lovelace in 8 UTXO(s)
+[2026-12-13T03:56:59.920Z] agent sweep: c9de460b80c987fc9d0688466228e819711531632c0940f2751278c81fc4d153 (submit+confirm 67s)
+[2026-12-13T03:56:59.923Z] RESULT (196s) recovery d0ce1d6be9fe… 26,000,000 recovered; residue exactly 1 UTXO (2 tADA state + STATE NFT)
+[2026-12-13T03:56:59.923Z] 
+===== SUMMARY =====
+[2026-12-13T03:56:59.923Z]   PASS S0 preflight: spend hash 233b110f48b2… OK; owner 9327821415
+[2026-12-13T03:56:59.923Z]   PASS S1 setup: setup 75b2837397fa… policy 1c43684ffbf2… dual mint 1+1, funds 30M
+[2026-12-13T03:56:59.923Z]   PASS S2 honest spend 4 tADA: CONFIRMED 56c3a397699c… nonce 1 window 4M funds 26M NFT kept
+[2026-12-13T03:56:59.923Z]   PASS S3 F1 owner-rewrite attack: REJECTED_AT_SUBMIT: {"data":{"contents":{"contents":{"contents":{"era":"ShelleyBasedEraConway","error":["ConwayUtxowFailure (UtxoFailure (UtxosFailure (ValidationTagMismatch (IsValid True) (FailedUnexpectedly (PlutusFailure \"\\nThe PlutusV3 script failed:\\nBase64-encoded script bytes:\\n\\\"WRL/AQEAMyIpgAq6Sroquhq6Cqufqrnqq52rmpuuADm64AJIiIiIiJZgAmRlMAEwCgAZgFGAWADNw6QAUwCgAkiIlmACYARgFG6oAOMwATALN1QAc3DpAATcOkAIkRTABMBEAOYCJgJAByIyWYAJgCgAxWYAJgIm6oAOAFFkBJFZgAmAQADFZgAmAibqgA4AUWQEkVmACYAgAMVmACYCJuqADgBRZASRWY; state unchanged (nonce 1, window 4M, funds 26M)
+[2026-12-13T03:56:59.923Z]   PASS S4 freeze round-trip: freeze 7f472b8b1320… + unfreeze b6a2648f3615… confirmed; nonce 3, frozen false, NFT kept
+[2026-12-13T03:56:59.924Z]   PASS S5 recovery + cleanup: recovery d0ce1d6be9fe… 26,000,000 recovered; residue exactly 1 UTXO (2 tADA state + STATE NFT)
+[2026-12-13T03:56:59.924Z] ALL 6 SCENARIOS DONE — no violations

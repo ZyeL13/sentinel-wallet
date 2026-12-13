@@ -11,11 +11,19 @@ bad proposals, but it cannot authorise anything the validator rejects.
 Built for **Cardano DevX** (DeFi dApp/protocol track). Preprod first;
 mainnet only after a third-party audit.
 
-## Status (2026-11-30, live-verified on Preprod)
+**Team:** zyel ([@ZyeL13](https://github.com/ZyeL13)), solo.
+**History, honestly:** the first build was completed and live-verified
+on Preprod on 2026-11-30, then put through eight adversarial red-team
+rounds (RT-01…RT-08, evidence in `security/stress/`). The fixes for
+the last findings landed 2026-12-13 (see Security below). This project
+was **not** scaffolded with cardano-init and does not use
+ContractsLibrary — it is a hand-built Aiken + MeshJS monorepo.
+
+## Status (2026-12-13)
 
 | Piece | State |
 |---|---|
-| Aiken validators (`contracts/`) | Done — `aiken check` **57 checks, 0 errors, 0 warnings**; `aiken build` clean; spend hash `a501cc8e…` (v3, token-conservation fix) |
+| Aiken validators (`contracts/`) | Done — `aiken check` **66 checks, 0 errors, 0 warnings**; `aiken build` clean; spend hash `233b110f…`, policy-mint hash `1e6c8266…` |
 | TS SDK core + tx builder (`packages/sdk`) | Done, `tsc` clean, **56 vitest tests green** (incl. slot-start + token-carry-through regression tests; `retryingFetcher` + `submitTxWithRetry` provider hardening) |
 | Monitor (`packages/monitor`) | Done, 5 tests green — live-verified against real txs incl. SDK vs chain rejections |
 | Agent adapter interface (`packages/adapters`) | Done, 2 tests green (reference adapter: accept/reject contract) |
@@ -26,11 +34,47 @@ mainnet only after a third-party audit.
 | Demo (`examples/autonomous-agent`) | Done — `node demo.mjs --dry-run` (offline) and `--live` (Preprod) |
 | Live-test runners (`examples/cli-live-test`, `examples/adversarial-live`, `examples/full-demo`) | Done — reproducible Preprod runs with step-by-step assertions; see `docs/ENGINEERING_REPORT.md` for tx hashes |
 
+### Security rounds and fixes
+
+Eight red-team rounds (`security/stress/01…08-*.md`) attacked the
+validators, SDK/CLI, monitor and live behaviour. Headline findings,
+all fixed in the current code:
+
+- **RT-01 Critical** — forged SpendState UTXO reset the window cap.
+  Fix: setup dual-mints a one-shot **State NFT**; AgentSpend requires
+  it on the state input and continuation.
+- **RT06-01 High** — mixed-redeemer tx (funds `AgentSpend` + state
+  `OwnerFreeze`) spent without window/cooldown accounting. Fix:
+  co-execution lock on the state input's redeemer + admin transitions
+  cannot bundle a funds spend. **Live-verified rejected on Preprod**
+  (RT-07, 6/6 scenarios, 0 violations).
+- **RT08-F1 High** — AgentSpend could rewrite the funds change datum's
+  `owner_pkh` to the agent, then drain the full balance alone via
+  OwnerRecover. Fix (2026-12-13): funds-datum owner continuity in both
+  AgentSpend runs (spent funds must belong to the policy owner; the
+  change output must name the same owner).
+- **RT08-F3 / F4** — non-STATE assets could be stripped from the state
+  UTXO (now full-value conservation); a crafted setup could initialise
+  `window_spend` negative (now rejected). **05-F1 High** — freeze could
+  confirm against a phantom state (now requires the State NFT).
+- Each fix ships with adversarial aiken tests that were accepted by
+  the pre-fix validator and are rejected after it.
+
+Still open, disclosed: RT08-F2 (datum-hash input dispatch) is an
+unsettled hypothesis needing compiled-context evaluation; several
+Medium/Low SDK/CLI/monitor findings from RT-08 remain unfixed
+(`security/stress/08-sol-live-report.md` §3–4); the RT08 fixes are
+mock-verified (66/66) — live Preprod re-verification of the current
+script hash is pending. Previous build (spend hash `ff2b71e1…`) was
+live-verified end-to-end on Preprod 2026-11-30 (RT-07 wallet
+`addr_test1wp9pd60…`, policy `805316cd…`).
+
 Known limits (honest, not hidden): 85 tADA of valueless faucet money
 stranded across test wallets (60 under the old script hash, 25 by a
 datum-less funding tx); one funds UTXO per spend (spend ≤ largest
 single UTXO); recovery leaves the 2 tADA state UTXO behind per retired
-wallet. Details in `docs/ENGINEERING_REPORT.md`.
+wallet; no frontend (CLI + SDK + LangChain tool are the interfaces).
+Details in `docs/ENGINEERING_REPORT.md`.
 
 Nothing here is marked complete until its tests pass and the run is recorded.
 See `docs/` for architecture, threat model, security notes and protocol spec.
@@ -38,7 +82,7 @@ See `docs/` for architecture, threat model, security notes and protocol spec.
 ## Quick start
 
 ```bash
-# Toolchain: Node >= 20, Aiken v1.1.24 (~/.local/bin/aiken)
+# Toolchain: Node >= 20, Aiken v1.1.24 on PATH
 npm install
 
 # On-chain (once contracts land)
